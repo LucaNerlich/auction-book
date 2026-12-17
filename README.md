@@ -20,11 +20,13 @@ Open the URL Vite prints (http://localhost:5173). Tabs cover Playbook, Plays (cr
 
 The same tips are written into `addon/AuctionBook/Suggestions.lua` for the in-game addon. Copy `addon/AuctionBook` to `_forever_/Interface/AddOns/AuctionBook`, then `/reload`.
 
-`/ab` opens the list on EU Normal Alliance (PvE). The arrows walk every house that has a tip. `/ab house eu-pvp-horde` pins another house (portal, ruleset, faction) until you change it. `/ab house` with no key prints the house it would detect from the client portal, the realm name, your faction, and whether you are in Booty Bay, Gadgetzan, or Everlook.
+`/ab` opens the list (default EU Normal Alliance / PvE, or the house you last pinned). The arrows walk every house that has a tip. **Here** (or `/ab here`) detects the house from the client portal, realm name, faction, and whether you are in Booty Bay, Gadgetzan, or Everlook. `/ab house eu-pvp-horde` pins another house until you change it.
 
-Each row is a playbook cycle, a seasonal stock-up, or a creative money play (craft transform, scarcity window, oversupply trap, sleep-vs-flip timing, bundled demand): buy at or below, list at, the window, the lot, and the profit after the 5% cut and the deposit where it applies. The same lines are added to the item tooltip while that house is selected.
+Each tip row is clickable: **left-click** puts that item name in the open auction house search bar and runs the browse. **Right-click** shows the full tip. Kind filters (All / Cycle / Craft / Scarce / …) narrow the list. With the AH open, **Shift-click** an item in bags or chat also fills the search bar (chat edit boxes still win when they have focus). `/ab search Black Lotus` does the same from chat.
 
-`/ab scan`, or the Scan button, browses the open auction house once and saves the cheapest listing. The row then says whether that listing is at or under the book's buy. The cheapest listing is not the 15% median the book is priced from. The scan does not post, cancel, or bid. Stop saves whatever has arrived. The last browse is kept in `AuctionBookDB` until the next scan.
+Tip rows cover playbook cycles, seasonal stock-ups, and creative money plays: buy at or below, list at, the window, the lot, and the profit after the 5% cut and the deposit where it applies. The same lines are added to the item tooltip while that house is selected.
+
+`/ab scan`, or the Scan button, browses the open auction house once and saves the cheapest listing. The row then says whether that listing is at or under the book's buy. The cheapest listing is not the 15% median the book is priced from. The scan does not post, cancel, or bid. Stop saves whatever has arrived. The last browse is kept in `AuctionBookDB` until the next scan. The panel remembers its position and can be resized from the bottom-right grip.
 
 A dataset rebuild rewrites `Suggestions.lua` in the same step. Copy that file into the addon folder again and `/reload`.
 

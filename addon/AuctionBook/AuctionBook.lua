@@ -1,12 +1,23 @@
 --[[
   Auction Book. Tips come from Suggestions.lua, written when the dataset
-  is rebuilt. A browse scan is on demand and only compares the cheapest
-  listing with those tips.
+  is rebuilt. Browse scan compares the cheapest listing with those tips.
+  Click a tip (or Shift-click an item while the AH is open) to push the
+  name into the auction house search bar.
 ]]
 
 local ADDON = "Auction Book"
 local DEFAULT_HOUSE = "eu-normal-alliance"
 local NEUTRAL = { ["Booty Bay"] = true, ["Gadgetzan"] = true, ["Everlook"] = true }
+local KIND_FILTERS = {
+  { key = "all", label = "All" },
+  { key = "cycle", label = "Cycle" },
+  { key = "craft", label = "Craft" },
+  { key = "scarcity", label = "Scarce" },
+  { key = "bundle", label = "Bundle" },
+  { key = "timing", label = "Timing" },
+  { key = "trap", label = "Trap" },
+  { key = "season", label = "Season" },
+}
 
 local frame
 local houseKeys = {}
@@ -14,6 +25,7 @@ local byItem = {}
 local current
 local guessed = false
 local prices = {}
+local kindFilter = "all"
 local scan = { active = false, pending = false, waiting = false, token = 0, lastN = 0, rows = {} }
 
 local function money(copper)
@@ -118,33 +130,111 @@ local function setStatus(text)
   if frame and frame.status then frame.status:SetText(text) end
 end
 
-local function blockText(tip)
-  local kind = tip.kind or "cycle"
-  local head = tip.name .. "   " .. (tip.confidence or "")
-  if kind == "season" then
-    head = head .. "   seasonal"
-  elseif kind ~= "cycle" then
-    head = head .. "   " .. kind
+local function itemNameFromLink(link)
+  if not link then return nil end
+  if GetItemInfo then
+    local name = GetItemInfo(link)
+    if name and name ~= "" then return name end
+  end
+  return link:match("%[(.-)%]")
+end
+
+local function findSearchBox()
+  if not AuctionHouseFrame then return nil, nil end
+  local bar = AuctionHouseFrame.SearchBar
+  if bar and bar.SearchBox then return bar.SearchBox, bar end
+  if AuctionHouseFrame.SearchBox then return AuctionHouseFrame.SearchBox, nil end
+  return nil, nil
+end
+
+local function ensureAuctionHouseShown()
+  if AuctionHouseFrame and AuctionHouseFrame:IsShown() then return true end
+  print(ADDON .. ": open the auction house first.")
+  return false
+end
+
+--- Put a name in the AH search bar and run the browse.
+local function searchAuctionHouse(name)
+  if not name or name == "" then return false end
+  if not ensureAuctionHouseShown() then return false end
+  local box, bar = findSearchBox()
+  if box and box.SetText then
+    box:SetText(name)
+    if box.HighlightText then box:HighlightText(0, 0) end
+    if box.ClearFocus then box:ClearFocus() end
+  end
+  if bar and bar.SearchButton and bar.SearchButton.Click then
+    bar.SearchButton:Click()
+  elseif C_AuctionHouse and C_AuctionHouse.SendBrowseQuery then
+    C_AuctionHouse.SendBrowseQuery({
+      searchString = name,
+      sorts = {},
+      filters = {},
+      itemClassFilters = {},
+    })
+  else
+    print(ADDON .. ": could not reach the auction search bar.")
+    return false
+  end
+  setStatus("AH search: " .. name)
+  return true
+end
+
+local function searchFromLink(link)
+  local name = itemNameFromLink(link)
+  if not name then return false end
+  return searchAuctionHouse(name)
+end
+
+local function tipKind(tip)
+  return tip and tip.kind or "cycle"
+end
+
+local function tipMatchesFilter(tip)
+  if kindFilter == "all" then return true end
+  return tipKind(tip) == kindFilter
+end
+
+local function compactTip(tip)
+  local kind = tipKind(tip)
+  local head = tip.name
+  if tip.confidence and tip.confidence ~= "" then
+    head = head .. "  ·  " .. tip.confidence
+  end
+  if kind ~= "cycle" then
+    head = head .. "  ·  " .. kind
   end
   local lines = { head }
-  if kind == "craft" or kind == "bundle" or kind == "scarcity" or kind == "trap" or kind == "timing" then
-    if tip.event and tip.event ~= "" then lines[#lines + 1] = tip.event end
-    if tip.buy then lines[#lines + 1] = "Buy at or below " .. money(tip.buy) .. (tip.buyWhen and tip.buyWhen ~= "" and ("   " .. tip.buyWhen) or "") end
-    if tip.sell then lines[#lines + 1] = "List at " .. money(tip.sell) .. (tip.sellWhen and tip.sellWhen ~= "" and ("   " .. tip.sellWhen) or "") end
-    if tip.profit then lines[#lines + 1] = "Edge after cut and deposit: " .. money(tip.profit) end
-    if tip.text and tip.text ~= "" then lines[#lines + 1] = tip.text end
-  else
-    lines[#lines + 1] = "Buy at or below " .. money(tip.buy) .. "   " .. (tip.buyWhen or "")
-    lines[#lines + 1] = "List at " .. money(tip.sell) .. "   " .. (tip.sellWhen or "")
-    if kind == "cycle" then
-      lines[#lines + 1] = "Lot " .. tostring(tip.lot) .. " as a " .. (tip.duration or "") .. " auction. After cut and deposit: " .. money(tip.profit)
-      if tip.floor then
-        lines[#lines + 1] = "Do not list below " .. money(tip.floor) .. "."
-      end
-    else
-      lines[#lines + 1] = (tip.event or "Season") .. ". Lot " .. tostring(tip.lot) .. "."
-    end
+  if tip.buy then
+    lines[#lines + 1] = "Buy ≤ " .. money(tip.buy) .. (tip.buyWhen and tip.buyWhen ~= "" and ("  " .. tip.buyWhen) or "")
   end
+  if tip.sell then
+    lines[#lines + 1] = "List  " .. money(tip.sell) .. (tip.sellWhen and tip.sellWhen ~= "" and ("  " .. tip.sellWhen) or "")
+  end
+  if tip.profit then
+    lines[#lines + 1] = "Edge  " .. money(tip.profit) .. (tip.lot and tip.lot > 0 and ("  lot " .. tostring(tip.lot)) or "")
+  elseif tip.lot and tip.lot > 0 then
+    lines[#lines + 1] = "Lot " .. tostring(tip.lot)
+  end
+  local now = prices[tip.id]
+  if now then
+    local word = "above buy"
+    if tip.buy and now <= tip.buy then word = "at/under buy" end
+    lines[#lines + 1] = "Browse " .. money(now) .. "  " .. word
+  end
+  lines[#lines + 1] = "Click to search AH"
+  return table.concat(lines, "\n")
+end
+
+local function fullTipText(tip)
+  local kind = tipKind(tip)
+  local lines = { tip.name .. "  (" .. (tip.confidence or "") .. ")  " .. kind }
+  if tip.event and tip.event ~= "" then lines[#lines + 1] = tip.event end
+  if tip.buy then lines[#lines + 1] = "Buy at or below " .. money(tip.buy) .. "  " .. (tip.buyWhen or "") end
+  if tip.sell then lines[#lines + 1] = "List at " .. money(tip.sell) .. "  " .. (tip.sellWhen or "") end
+  if tip.profit then lines[#lines + 1] = "Edge after cut and deposit: " .. money(tip.profit) end
+  if tip.floor then lines[#lines + 1] = "Do not list below " .. money(tip.floor) end
+  if tip.text and tip.text ~= "" then lines[#lines + 1] = tip.text end
   local now = prices[tip.id]
   if now then
     local word = "above the buy"
@@ -154,32 +244,66 @@ local function blockText(tip)
   return table.concat(lines, "\n")
 end
 
+local function listTips()
+  local house = AuctionBookTips and AuctionBookTips.houses and AuctionBookTips.houses[current]
+  local tips = {}
+  if not house then return tips end
+  for _, tip in ipairs(house) do
+    if tipMatchesFilter(tip) then tips[#tips + 1] = tip end
+  end
+  return tips
+end
+
+local function updateFilterButtons()
+  if not frame or not frame.filters then return end
+  for _, btn in ipairs(frame.filters) do
+    if btn.key == kindFilter then
+      btn:GetFontString():SetTextColor(0.95, 0.82, 0.45)
+    else
+      btn:GetFontString():SetTextColor(0.7, 0.7, 0.7)
+    end
+  end
+end
+
 local function refresh()
   if not frame then return end
   loadPrices()
   local key = current
-  frame.house:SetText(houseLabel(key) .. "   " .. tipCount(key) .. " tips" .. (guessed and "   guessed" or ""))
-  local house = AuctionBookTips and AuctionBookTips.houses and AuctionBookTips.houses[key]
-  local tips = {}
-  if house then
-    for _, tip in ipairs(house) do tips[#tips + 1] = tip end
-  end
+  local shown = listTips()
+  local total = tipCount(key)
+  frame.house:SetText(
+    houseLabel(key)
+      .. "   "
+      .. #shown
+      .. "/"
+      .. total
+      .. " tips"
+      .. (guessed and "   guessed" or "")
+  )
+  updateFilterButtons()
   local y = -4
   for i, row in ipairs(frame.rows) do
-    local tip = tips[i]
+    local tip = shown[i]
     if tip then
-      row:SetText(blockText(tip))
-      row:SetPoint("TOPLEFT", frame.content, "TOPLEFT", 8, y)
+      row.tip = tip
+      row.label:SetText(compactTip(tip))
+      row:SetPoint("TOPLEFT", frame.content, "TOPLEFT", 4, y)
       row:Show()
-      local height = row:GetStringHeight()
-      if height < 20 then height = 72 end
-      y = y - height - 12
+      local height = math.max(52, row.label:GetStringHeight() + 12)
+      row:SetHeight(height)
+      y = y - height - 6
     else
+      row.tip = nil
       row:Hide()
     end
   end
-  if #tips == 0 then
+  if #shown == 0 then
     frame.empty:Show()
+    if total == 0 then
+      frame.empty:SetText("No tips for this house in the current book. The arrows walk the houses that have one.")
+    else
+      frame.empty:SetText("No tips match this filter. Pick All or another kind.")
+    end
   else
     frame.empty:Hide()
   end
@@ -190,6 +314,12 @@ local function setHouse(key, persist, fromGuess)
   current = key
   guessed = fromGuess and true or false
   if persist and AuctionBookDB then AuctionBookDB.house = key end
+  refresh()
+end
+
+local function setKindFilter(key)
+  kindFilter = key or "all"
+  if AuctionBookDB then AuctionBookDB.kindFilter = kindFilter end
   refresh()
 end
 
@@ -209,6 +339,11 @@ local function chooseInitialHouse()
   local saved = AuctionBookDB and AuctionBookDB.house
   if saved then
     setHouse(saved, false, false)
+    return
+  end
+  local guess = detectHouse()
+  if guess then
+    setHouse(guess, false, true)
     return
   end
   setHouse(DEFAULT_HOUSE, false, false)
@@ -316,18 +451,103 @@ local function startScan()
   end
 end
 
+local function saveFramePosition()
+  if not frame or not AuctionBookDB then return end
+  local point, _, relativePoint, x, y = frame:GetPoint(1)
+  if point then
+    AuctionBookDB.pos = { point = point, relativePoint = relativePoint, x = x, y = y }
+  end
+end
+
+local function restoreFramePosition()
+  if not frame or not AuctionBookDB or not AuctionBookDB.pos then return end
+  local pos = AuctionBookDB.pos
+  if not pos.point then return end
+  frame:ClearAllPoints()
+  frame:SetPoint(pos.point, UIParent, pos.relativePoint or pos.point, pos.x or 0, pos.y or 0)
+end
+
+local function makeTipRow(parent)
+  local row = CreateFrame("Button", nil, parent)
+  row:SetSize(424, 56)
+  row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  local bg = row:CreateTexture(nil, "BACKGROUND")
+  bg:SetAllPoints()
+  bg:SetColorTexture(0.12, 0.12, 0.12, 0.9)
+  row.bg = bg
+  local hi = row:CreateTexture(nil, "HIGHLIGHT")
+  hi:SetAllPoints()
+  hi:SetColorTexture(0.35, 0.28, 0.12, 0.35)
+  row.label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  row.label:SetPoint("TOPLEFT", 8, -6)
+  row.label:SetPoint("TOPRIGHT", -8, -6)
+  row.label:SetJustifyH("LEFT")
+  row.label:SetJustifyV("TOP")
+  row.label:SetWordWrap(true)
+  row.label:SetSpacing(1)
+  row:SetScript("OnClick", function(self, button)
+    if not self.tip or not self.tip.name then return end
+    if button == "RightButton" then
+      if GameTooltip then
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine(ADDON, 0.89, 0.69, 0.35)
+        for line in fullTipText(self.tip):gmatch("[^\n]+") do
+          GameTooltip:AddLine(line, 0.9, 0.9, 0.85, true)
+        end
+        GameTooltip:Show()
+      end
+      return
+    end
+    searchAuctionHouse(self.tip.name)
+  end)
+  row:SetScript("OnEnter", function(self)
+    self.bg:SetColorTexture(0.18, 0.16, 0.1, 0.95)
+    if self.tip then
+      GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+      GameTooltip:AddLine(self.tip.name, 0.95, 0.85, 0.55)
+      GameTooltip:AddLine("Left-click: put this name in the AH search bar.", 0.75, 0.85, 0.75, true)
+      GameTooltip:AddLine("Right-click: full tip text.", 0.7, 0.7, 0.7, true)
+      if self.tip.buy then
+        GameTooltip:AddLine("Buy ≤ " .. money(self.tip.buy), 0.8, 0.9, 0.75)
+      end
+      if self.tip.sell then
+        GameTooltip:AddLine("List at " .. money(self.tip.sell), 0.95, 0.8, 0.55)
+      end
+      GameTooltip:Show()
+    end
+  end)
+  row:SetScript("OnLeave", function(self)
+    self.bg:SetColorTexture(0.12, 0.12, 0.12, 0.9)
+    if GameTooltip then GameTooltip:Hide() end
+  end)
+  row:Hide()
+  return row
+end
+
 local function ensureFrame()
   if frame then return end
   frame = CreateFrame("Frame", "AuctionBookFrame", UIParent)
-  frame:SetSize(460, 540)
+  frame:SetSize(460, 560)
   frame:SetPoint("CENTER")
   frame:SetFrameStrata("HIGH")
   frame:SetMovable(true)
+  frame:SetResizable(true)
+  if frame.SetResizeBounds then
+    frame:SetResizeBounds(360, 360, 720, 900)
+  elseif frame.SetMinResize then
+    frame:SetMinResize(360, 360)
+    frame:SetMaxResize(720, 900)
+  end
   frame:SetClampedToScreen(true)
   frame:Hide()
+  local edge = frame:CreateTexture(nil, "BACKGROUND")
+  edge:SetAllPoints()
+  edge:SetColorTexture(0.35, 0.28, 0.14, 0.9)
   local bg = frame:CreateTexture(nil, "BACKGROUND")
-  bg:SetAllPoints()
-  bg:SetColorTexture(0.06, 0.06, 0.06, 0.94)
+  bg:SetPoint("TOPLEFT", 1, -1)
+  bg:SetPoint("BOTTOMRIGHT", -1, 1)
+  bg:SetColorTexture(0.06, 0.06, 0.06, 0.96)
+
   local titleBar = CreateFrame("Frame", nil, frame)
   titleBar:SetPoint("TOPLEFT")
   titleBar:SetPoint("TOPRIGHT")
@@ -335,7 +555,10 @@ local function ensureFrame()
   titleBar:EnableMouse(true)
   titleBar:RegisterForDrag("LeftButton")
   titleBar:SetScript("OnDragStart", function() frame:StartMoving() end)
-  titleBar:SetScript("OnDragStop", function() frame:StopMovingOrSizing() end)
+  titleBar:SetScript("OnDragStop", function()
+    frame:StopMovingOrSizing()
+    saveFramePosition()
+  end)
   local title = titleBar:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   title:SetPoint("LEFT", 12, 0)
   title:SetText(ADDON)
@@ -344,6 +567,7 @@ local function ensureFrame()
   close:SetPoint("TOPRIGHT", -6, -4)
   close:SetText("X")
   close:SetScript("OnClick", function() frame:Hide() end)
+
   local prev = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
   prev:SetSize(28, 22)
   prev:SetPoint("TOPLEFT", 10, -34)
@@ -354,10 +578,24 @@ local function ensureFrame()
   nextb:SetPoint("LEFT", prev, "RIGHT", 4, 0)
   nextb:SetText(">")
   nextb:SetScript("OnClick", function() stepHouse(1) end)
+  local detect = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+  detect:SetSize(56, 22)
+  detect:SetPoint("LEFT", nextb, "RIGHT", 4, 0)
+  detect:SetText("Here")
+  detect:SetScript("OnClick", function()
+    local guess = detectHouse()
+    if not guess then
+      print(ADDON .. ": could not detect this house. Set it with /ab house eu-normal-alliance")
+      return
+    end
+    setHouse(guess, true, true)
+    print(ADDON .. ": house set to " .. houseLabel(guess) .. " (detected).")
+  end)
   frame.house = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  frame.house:SetPoint("LEFT", nextb, "RIGHT", 8, 0)
+  frame.house:SetPoint("LEFT", detect, "RIGHT", 8, 0)
   frame.house:SetPoint("RIGHT", frame, "RIGHT", -12, 0)
   frame.house:SetJustifyH("LEFT")
+
   local scanButton = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
   scanButton:SetSize(70, 22)
   scanButton:SetPoint("TOPLEFT", 10, -62)
@@ -372,28 +610,67 @@ local function ensureFrame()
   frame.status:SetPoint("LEFT", stopButton, "RIGHT", 8, 0)
   frame.status:SetPoint("RIGHT", frame, "RIGHT", -10, 0)
   frame.status:SetJustifyH("LEFT")
-  frame.status:SetText(AuctionBookTips and AuctionBookTips.note or "")
+  frame.status:SetText("Click a tip to search the AH. Shift-click an item while the AH is open.")
+
+  frame.filters = {}
+  local filterX = 10
+  for i, spec in ipairs(KIND_FILTERS) do
+    local btn = CreateFrame("Button", nil, frame)
+    btn:SetSize(48, 18)
+    btn:SetPoint("TOPLEFT", filterX, -88)
+    btn.key = spec.key
+    local fs = btn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    fs:SetAllPoints()
+    fs:SetText(spec.label)
+    btn:SetFontString(fs)
+    btn:SetScript("OnClick", function() setKindFilter(spec.key) end)
+    frame.filters[i] = btn
+    filterX = filterX + 52
+  end
+
   local scroll = CreateFrame("ScrollFrame", "AuctionBookScroll", frame, "UIPanelScrollFrameTemplate")
-  scroll:SetPoint("TOPLEFT", 8, -92)
-  scroll:SetPoint("BOTTOMRIGHT", -28, 10)
+  scroll:SetPoint("TOPLEFT", 8, -112)
+  scroll:SetPoint("BOTTOMRIGHT", -28, 28)
   frame.content = CreateFrame("Frame", nil, scroll)
-  frame.content:SetSize(400, 400)
+  frame.content:SetSize(424, 400)
   scroll:SetScrollChild(frame.content)
   frame.empty = frame.content:CreateFontString(nil, "OVERLAY", "GameFontDisable")
   frame.empty:SetPoint("TOPLEFT", 8, -8)
-  frame.empty:SetWidth(390)
+  frame.empty:SetWidth(400)
   frame.empty:SetJustifyH("LEFT")
-  frame.empty:SetText("No tips for this house in the current book. The arrows walk the houses that have one.")
+  frame.empty:SetText("No tips for this house in the current book.")
   frame.rows = {}
-  for i = 1, 32 do
-    local row = frame.content:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    row:SetWidth(390)
-    row:SetJustifyH("LEFT")
-    row:SetWordWrap(true)
-    row:SetSpacing(1)
-    row:Hide()
-    frame.rows[i] = row
+  for i = 1, 40 do
+    frame.rows[i] = makeTipRow(frame.content)
   end
+
+  local hint = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  hint:SetPoint("BOTTOMLEFT", 12, 8)
+  hint:SetPoint("BOTTOMRIGHT", -12, 8)
+  hint:SetJustifyH("LEFT")
+  hint:SetText("Shift-click bag/chat items into the open AH search. Tip click searches by name.")
+
+  local grip = CreateFrame("Button", nil, frame)
+  grip:SetSize(16, 16)
+  grip:SetPoint("BOTTOMRIGHT", -4, 4)
+  grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+  grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+  grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
+  grip:SetScript("OnMouseDown", function() frame:StartSizing("BOTTOMRIGHT") end)
+  grip:SetScript("OnMouseUp", function()
+    frame:StopMovingOrSizing()
+    saveFramePosition()
+    if frame.content then
+      frame.content:SetWidth(math.max(300, frame:GetWidth() - 36))
+      for _, row in ipairs(frame.rows) do
+        row:SetWidth(math.max(280, frame:GetWidth() - 36))
+        row.label:SetWidth(math.max(260, frame:GetWidth() - 52))
+      end
+      refresh()
+    end
+  end)
+
+  restoreFramePosition()
 end
 
 local function toggle()
@@ -405,7 +682,7 @@ local function showTip(tooltip, itemID)
   if not current or not byItem[current] then return end
   local tip = byItem[current][itemID]
   if not tip then return end
-  local kind = tip.kind or "cycle"
+  local kind = tipKind(tip)
   tooltip:AddLine(" ")
   local label = ADDON .. " (" .. (tip.confidence or "") .. ")"
   if kind ~= "cycle" and kind ~= "season" then label = label .. " [" .. kind .. "]" end
@@ -422,6 +699,7 @@ local function showTip(tooltip, itemID)
   if kind == "trap" then
     tooltip:AddLine("Skip: oversupply trap on this house.", 0.95, 0.55, 0.55)
   end
+  tooltip:AddLine("Shift-click to search the open AH.", 0.7, 0.78, 0.9)
   local now = prices[tip.id]
   if now then
     local word = "above the buy"
@@ -446,6 +724,37 @@ local function hookTooltip()
   end
 end
 
+--- Shift-click item links into the AH search when the house is open.
+local function hookShiftClickSearch()
+  if ChatEdit_InsertLink then
+    local original = ChatEdit_InsertLink
+    ChatEdit_InsertLink = function(text)
+      if text and AuctionHouseFrame and AuctionHouseFrame:IsShown() then
+        local active = ChatEdit_GetActiveWindow and ChatEdit_GetActiveWindow()
+        local chatBusy = active and active.HasFocus and active:HasFocus()
+        local box = findSearchBox()
+        -- Prefer the AH search whenever chat is not typing, or when the search box is focused.
+        if (not chatBusy) or (box and box.HasFocus and box:HasFocus()) then
+          if searchFromLink(text) then
+            return true
+          end
+        end
+      end
+      return original(text)
+    end
+  end
+  if type(hooksecurefunc) == "function" and HandleModifiedItemClick then
+    hooksecurefunc("HandleModifiedItemClick", function(link)
+      if not link then return end
+      if IsShiftKeyDown and not IsShiftKeyDown() then return end
+      if not AuctionHouseFrame or not AuctionHouseFrame:IsShown() then return end
+      local active = ChatEdit_GetActiveWindow and ChatEdit_GetActiveWindow()
+      if active and active.HasFocus and active:HasFocus() then return end
+      searchFromLink(link)
+    end)
+  end
+end
+
 local function anchorAHButton()
   if AuctionBookAHButton or not AuctionHouseFrame then return end
   local button = CreateFrame("Button", "AuctionBookAHButton", AuctionHouseFrame, "UIPanelButtonTemplate")
@@ -464,14 +773,20 @@ events:RegisterEvent("AUCTION_HOUSE_THROTTLED_SYSTEM_READY")
 events:SetScript("OnEvent", function(_, event, arg1)
   if event == "ADDON_LOADED" and arg1 == "AuctionBook" then
     AuctionBookDB = AuctionBookDB or {}
+    kindFilter = AuctionBookDB.kindFilter or "all"
     indexTips()
     chooseInitialHouse()
     loadPrices()
     hookTooltip()
+    hookShiftClickSearch()
     return
   end
   if event == "AUCTION_HOUSE_SHOW" then
     anchorAHButton()
+    local guess = detectHouse()
+    if guess and (not AuctionBookDB.house) then
+      setHouse(guess, false, true)
+    end
     return
   end
   if event == "AUCTION_HOUSE_THROTTLED_SYSTEM_READY" then
@@ -501,6 +816,11 @@ SlashCmdList.AUCTIONBOOK = function(msg)
     stopScan()
     return
   end
+  local search = msg:match("^search%s+(.+)$")
+  if search then
+    searchAuctionHouse(search)
+    return
+  end
   local key = msg:match("^house%s+([%w%-]+)")
   if key then
     setHouse(key, true, false)
@@ -509,10 +829,17 @@ SlashCmdList.AUCTIONBOOK = function(msg)
     print(ADDON .. ": house set to " .. houseLabel(key) .. ".")
     return
   end
-  if msg == "house" then
+  if msg == "house" or msg == "here" then
     local guess = detectHouse()
+    if msg == "here" and guess then
+      setHouse(guess, true, true)
+      ensureFrame()
+      frame:Show()
+      print(ADDON .. ": house set to " .. houseLabel(guess) .. " (detected).")
+      return
+    end
     print(ADDON .. ": showing " .. tostring(current) .. (guessed and " (guessed)" or "") .. ". Detected " .. tostring(guess) .. ".")
-    print("Set it with /ab house eu-pvp-horde")
+    print("Set it with /ab house eu-pvp-horde or /ab here")
     return
   end
   toggle()

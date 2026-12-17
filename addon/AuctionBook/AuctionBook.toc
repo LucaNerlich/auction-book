@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Auction Book
-## Notes: Goonberg buy and sell tips for this house, plus an on-demand auction browse.
-## Version: 0.2.0
+## Notes: Goonberg buy/sell tips, AH search from tip click or Shift-click, and on-demand browse.
+## Version: 0.3.0
 ## SavedVariables: AuctionBookDB
 
 Suggestions.lua
