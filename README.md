@@ -37,7 +37,7 @@ npm run update
 
 This reads the moving `data` release on gusnino123/goonberg and takes the newest `GoonbergData-YYYY.MM.DD.zip`. If `data/processed/goonberg_source.txt` already names that file, it stops. A newer pack is unpacked, scored, and written into the dashboard JSON, the parquet tables, and `addon/AuctionBook/Suggestions.lua`. Copy `Suggestions.lua` into the addon folder again and `/reload`.
 
-`npm run update -- --force` rebuilds the pack already named in the stamp. `bash scripts/download_sources.sh` only downloads. `npm run build -- --raw data/raw/unpacked` scores a pack that is already unpacked. The item tables stay the Forever 1.60.1.71427 wago.tools CSVs unless `WAGO_BUILD` is set. Scoring, parquet, and the Lua export run in Node, the same toolchain as the dashboard. Tests: `npm test`.
+`npm run update -- --force` rebuilds the pack already named in the stamp. `bash scripts/download_sources.sh` only downloads. `npm run build -- --raw data/raw/unpacked` scores a pack that is already unpacked. The Forever item tables (`ItemSparse` / `Item` / `ItemSubClass`) are fetched into `data/reference/source/` (gitignored) from wago.tools build 1.60.1.71427 unless `WAGO_BUILD` is set; a fresh clone needs `npm run update` or `bash scripts/download_sources.sh` before `npm run build`. Scoring, parquet, and the Lua export run in Node, the same toolchain as the dashboard. Tests: `npm test`.
 
 The numbers in the next sections are the pack named in `data/processed/goonberg_source.txt`.
 
