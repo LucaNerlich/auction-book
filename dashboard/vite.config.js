@@ -23,13 +23,18 @@ export default defineConfig({
   ],
   build: {
     target: ["es2022"],
+    // Vite 8 defaults to Lightning CSS minify; keep explicit for clarity.
     cssMinify: "lightningcss",
-    rollupOptions: {
+    // Vite 8 / Rolldown: rollupOptions → rolldownOptions; manualChunks → codeSplitting.
+    rolldownOptions: {
       output: {
-        manualChunks(id) {
-          if (/macro-(.*)\.css$/.test(id) || /@react-spectrum\/s2\/.*\.css$/.test(id)) {
-            return "s2-styles";
-          }
+        codeSplitting: {
+          groups: [
+            {
+              name: "s2-styles",
+              test: /macro-(.*)\.css$|@react-spectrum\/s2\/.*\.css$/,
+            },
+          ],
         },
       },
     },
