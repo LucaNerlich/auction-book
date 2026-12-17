@@ -11,7 +11,6 @@ import {
   TabList,
   TabPanel,
   Tabs,
-  Text,
 } from "@react-spectrum/s2";
 import "@react-spectrum/s2/page.css";
 import { style } from "@react-spectrum/s2/style" with { type: "macro" };
@@ -45,12 +44,6 @@ const bar = style({
   alignItems: "end",
   justifyContent: "space-between",
 });
-const brand = style({
-  display: "flex",
-  flexDirection: "column",
-  gap: 4,
-});
-
 /** EU PvE (Normal) Alliance — always the default house. */
 const DEFAULT_MARKET = "eu-normal-alliance";
 
@@ -134,10 +127,7 @@ export default function App() {
         {book ? (
           <>
             <div className={bar}>
-              <div className={brand}>
-                <Heading level={2}>Goonberg</Heading>
-                <Text>WoW Forever auction book</Text>
-              </div>
+              <Heading level={2}>Goonberg</Heading>
               <Picker
                 label="House"
                 items={book.markets.map((item) => ({ id: item.key, name: item.label }))}
@@ -155,7 +145,7 @@ export default function App() {
                 <Playbook book={book.playbook} market={market} scan={scan} />
               </TabPanel>
               <TabPanel id="flips">
-                <Flips rows={book.top10} score={book.meta.coverage.score} market={market} />
+                <Flips rows={book.top10} market={market} />
               </TabPanel>
               <TabPanel id="seasonal">
                 <Seasonal report={book.seasonal} coverage={book.meta.coverage} market={market} />
