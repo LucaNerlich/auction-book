@@ -119,20 +119,31 @@ local function setStatus(text)
 end
 
 local function blockText(tip)
+  local kind = tip.kind or "cycle"
   local head = tip.name .. "   " .. (tip.confidence or "")
-  if tip.kind == "season" then head = head .. "   seasonal" end
-  local lines = {
-    head,
-    "Buy at or below " .. money(tip.buy) .. "   " .. (tip.buyWhen or ""),
-    "List at " .. money(tip.sell) .. "   " .. (tip.sellWhen or ""),
-  }
-  if tip.kind == "cycle" then
-    lines[#lines + 1] = "Lot " .. tostring(tip.lot) .. " as a " .. (tip.duration or "") .. " auction. After cut and deposit: " .. money(tip.profit)
-    if tip.floor then
-      lines[#lines + 1] = "Do not list below " .. money(tip.floor) .. "."
-    end
+  if kind == "season" then
+    head = head .. "   seasonal"
+  elseif kind ~= "cycle" then
+    head = head .. "   " .. kind
+  end
+  local lines = { head }
+  if kind == "craft" or kind == "bundle" or kind == "scarcity" or kind == "trap" or kind == "timing" then
+    if tip.event and tip.event ~= "" then lines[#lines + 1] = tip.event end
+    if tip.buy then lines[#lines + 1] = "Buy at or below " .. money(tip.buy) .. (tip.buyWhen and tip.buyWhen ~= "" and ("   " .. tip.buyWhen) or "") end
+    if tip.sell then lines[#lines + 1] = "List at " .. money(tip.sell) .. (tip.sellWhen and tip.sellWhen ~= "" and ("   " .. tip.sellWhen) or "") end
+    if tip.profit then lines[#lines + 1] = "Edge after cut and deposit: " .. money(tip.profit) end
+    if tip.text and tip.text ~= "" then lines[#lines + 1] = tip.text end
   else
-    lines[#lines + 1] = (tip.event or "Season") .. ". Lot " .. tostring(tip.lot) .. "."
+    lines[#lines + 1] = "Buy at or below " .. money(tip.buy) .. "   " .. (tip.buyWhen or "")
+    lines[#lines + 1] = "List at " .. money(tip.sell) .. "   " .. (tip.sellWhen or "")
+    if kind == "cycle" then
+      lines[#lines + 1] = "Lot " .. tostring(tip.lot) .. " as a " .. (tip.duration or "") .. " auction. After cut and deposit: " .. money(tip.profit)
+      if tip.floor then
+        lines[#lines + 1] = "Do not list below " .. money(tip.floor) .. "."
+      end
+    else
+      lines[#lines + 1] = (tip.event or "Season") .. ". Lot " .. tostring(tip.lot) .. "."
+    end
   end
   local now = prices[tip.id]
   if now then
@@ -374,7 +385,7 @@ local function ensureFrame()
   frame.empty:SetJustifyH("LEFT")
   frame.empty:SetText("No tips for this house in the current book. The arrows walk the houses that have one.")
   frame.rows = {}
-  for i = 1, 24 do
+  for i = 1, 32 do
     local row = frame.content:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     row:SetWidth(390)
     row:SetJustifyH("LEFT")
@@ -394,10 +405,23 @@ local function showTip(tooltip, itemID)
   if not current or not byItem[current] then return end
   local tip = byItem[current][itemID]
   if not tip then return end
+  local kind = tip.kind or "cycle"
   tooltip:AddLine(" ")
-  tooltip:AddLine(ADDON .. " (" .. (tip.confidence or "") .. ")", 0.89, 0.69, 0.35)
-  tooltip:AddLine("Buy at or below " .. money(tip.buy) .. "  " .. (tip.buyWhen or ""), 0.8, 0.9, 0.75)
-  tooltip:AddLine("List at " .. money(tip.sell) .. "  " .. (tip.sellWhen or ""), 0.95, 0.8, 0.55)
+  local label = ADDON .. " (" .. (tip.confidence or "") .. ")"
+  if kind ~= "cycle" and kind ~= "season" then label = label .. " [" .. kind .. "]" end
+  tooltip:AddLine(label, 0.89, 0.69, 0.35)
+  if tip.event and tip.event ~= "" and kind ~= "cycle" and kind ~= "season" then
+    tooltip:AddLine(tip.event, 0.85, 0.85, 0.7)
+  end
+  if tip.buy then
+    tooltip:AddLine("Buy at or below " .. money(tip.buy) .. "  " .. (tip.buyWhen or ""), 0.8, 0.9, 0.75)
+  end
+  if tip.sell then
+    tooltip:AddLine("List at " .. money(tip.sell) .. "  " .. (tip.sellWhen or ""), 0.95, 0.8, 0.55)
+  end
+  if kind == "trap" then
+    tooltip:AddLine("Skip: oversupply trap on this house.", 0.95, 0.55, 0.55)
+  end
   local now = prices[tip.id]
   if now then
     local word = "above the buy"

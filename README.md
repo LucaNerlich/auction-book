@@ -14,7 +14,7 @@ npm install
 npm run dev
 ```
 
-Open the URL Vite prints (http://localhost:5173). The interface is [React Spectrum 2](https://react-spectrum.adobe.com/s2/) (`@react-spectrum/s2`): tabs for Playbook, Top 10, Seasonal, Overview, and Explorer, and a house picker on the two views that change house. `npm run build` writes a static site to `dashboard/dist`.
+Open the URL Vite prints (http://localhost:5173). Tabs cover Playbook, Plays (creative craft/scarcity/timing/trap routes), Top 10, Seasonal, Raid, Overview, and Explorer, with a house picker (default EU · Normal · Alliance). `npm run build` writes a static site to `dashboard/dist`.
 
 ## Auction Book addon
 
@@ -22,7 +22,7 @@ The same tips are written into `addon/AuctionBook/Suggestions.lua` for the in-ga
 
 `/ab` opens the list on EU Normal Alliance (PvE). The arrows walk every house that has a tip. `/ab house eu-pvp-horde` pins another house (portal, ruleset, faction) until you change it. `/ab house` with no key prints the house it would detect from the client portal, the realm name, your faction, and whether you are in Booty Bay, Gadgetzan, or Everlook.
 
-Each row is a playbook cycle or a seasonal stock-up: buy at or below, list at, the window, the lot, and the profit after the 5% cut and the deposit. The same lines are added to the item tooltip while that house is selected.
+Each row is a playbook cycle, a seasonal stock-up, or a creative money play (craft transform, scarcity window, oversupply trap, sleep-vs-flip timing, bundled demand): buy at or below, list at, the window, the lot, and the profit after the 5% cut and the deposit where it applies. The same lines are added to the item tooltip while that house is selected.
 
 `/ab scan`, or the Scan button, browses the open auction house once and saves the cheapest listing. The row then says whether that listing is at or under the book's buy. The cheapest listing is not the 15% median the book is priced from. The scan does not post, cancel, or bid. Stop saves whatever has arrived. The last browse is kept in `AuctionBookDB` until the next scan.
 
@@ -56,6 +56,18 @@ By default `npm run update` scores only **EU · Normal · Alliance** (`eu-normal
 ### Raid craft demand
 
 `analysis/raid_crafts.json` is a curated set of Forever Alchemy raid/high consumable recipes taken from wago.tools `SpellReagents` / `SpellEffect` / `SkillLineAbility` / `SpellName` on the same build (not invented reagent counts). `npm run build` / `npm run update` joins those reagents (and the finished crafts) to each scored house and writes `dashboard/public/data/raid_demand.json`. The dashboard **Raid** tab leads with Playbook-style buy/sell tips when a raid reagent or finished consumable clears the same flip gates, then lists thin-vs-demand ingredients (default house EU · Normal · Alliance). Tips reuse the book's cheap/expensive quotes, 5% cut, and deposit math. Listed quantity is still not sales.
+
+### Creative money plays
+
+`analysis/plays.ts` turns the same book plus raid recipes into five play kinds and writes `dashboard/public/data/plays.json` (and a compact subset into `Suggestions.lua`):
+
+1. **Craft transform** - buy reagents on the AH, craft, list the finished consumable when the edge clears the cut and an 8h deposit.
+2. **Scarcity window** - raid reagents whose listed book looks thin versus craft demand; buy small, do not reset the shelf.
+3. **Oversupply trap** - recent listed qty up and price crushed versus the two-week median; skip the fake discount.
+4. **Sleep vs flip** - Playbook cycle windows sized by depth: thin book means flip tonight, crowded book means hold in bags and post only at sell open.
+5. **Bundled demand** - one thin shared mat feeds several positive crafts; spend it on the best craft edge first.
+
+The dashboard **Plays** tab shows them per house. Listed quantity is still not sales.
 
 The numbers in the next sections are the pack named in `data/processed/goonberg_source.txt`.
 
