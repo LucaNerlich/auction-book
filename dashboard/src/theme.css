@@ -32,7 +32,7 @@
   --bad: var(--rose);
   --info: var(--cyan);
 
-  --rail-w: 240px;
+  --rail-w: 252px;
   --pad: clamp(1rem, 2.5vw, 2rem);
   --radius: 2px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -180,16 +180,20 @@ a {
 
 .brand {
   padding: 0.15rem 0.35rem 0.5rem;
+  min-width: 0;
 }
 
 .brand-mark {
   display: block;
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: clamp(1.55rem, 2.2vw, 1.9rem);
-  letter-spacing: -0.04em;
-  line-height: 1;
+  /* Syne is wide — fixed size + nowrap so the rail never eats the last glyph */
+  font-size: 1.2rem;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
   color: var(--text);
+  white-space: nowrap;
+  padding-right: 0.15em;
 }
 
 .brand-mark span {
@@ -333,7 +337,8 @@ a {
   font-weight: 750;
   font-size: clamp(1.8rem, 3.2vw, 2.45rem);
   letter-spacing: -0.035em;
-  line-height: 1.05;
+  line-height: 1.15;
+  overflow: visible;
 }
 
 .view-lede {
@@ -462,13 +467,22 @@ a {
 .action-title {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   gap: 0.45rem 0.65rem;
   margin: 0;
-  font-family: var(--font-display);
-  font-size: 1.15rem;
+  /* Figtree for tip names — Syne’s tight metrics clipped descenders (g/y/p) */
+  font-family: var(--font-body);
+  font-size: 1.12rem;
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.015em;
+  line-height: 1.45;
+  overflow: visible;
+}
+
+.action-name {
+  display: inline-block;
+  line-height: 1.45;
+  padding: 0.05em 0 0.12em;
 }
 
 .action-line {

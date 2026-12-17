@@ -43,7 +43,7 @@ function PlayAction({ play, scan }) {
       <div className={`action-verb ${verb.cls}`}>{verb.label}</div>
       <div className="action-body">
         <h3 className="action-title">
-          {play.name}
+          <span className="action-name">{play.name}</span>
           <Pill tone={confidenceTone(play.confidence)}>{play.confidence}</Pill>
           <Pill tone={play.actionable ? "ok" : "bad"}>{play.actionable ? "do this" : "skip"}</Pill>
         </h3>
@@ -144,7 +144,7 @@ export function Flips({ rows, market }) {
               <article className="action" key={row.item_id}>
                 <div className="action-verb buy">Run</div>
                 <div className="action-body">
-                  <h3 className="action-title">#{row.rank} {row.name}</h3>
+                  <h3 className="action-title"><span className="action-name">#{row.rank} {row.name}</span></h3>
                   <p className="action-line">
                     Best choice: BUY ≤ {money(row.buy_now)} during {row.cheap_label}. LIST at {money(row.sell_now)} during {row.expensive_label}.
                   </p>
@@ -193,7 +193,7 @@ export function Seasonal({ report, coverage, market }) {
                 <div className="action-verb buy">Stock</div>
                 <div className="action-body">
                   <h3 className="action-title">
-                    {row.name}
+                    <span className="action-name">{row.name}</span>
                     <Pill tone={confidenceTone(row.confidence)}>{row.confidence}</Pill>
                   </h3>
                   <p className="action-line">
@@ -372,7 +372,7 @@ export function RaidDemand({ report, market, scan }) {
                 <div className="action-verb wait">Thin</div>
                 <div className="action-body">
                   <h3 className="action-title">
-                    {row.name}
+                    <span className="action-name">{row.name}</span>
                     <Pill tone={raidTone(row.signal)}>{row.signal}</Pill>
                   </h3>
                   <p className="action-meta">
@@ -530,7 +530,7 @@ export function Explorer({ bundle }) {
         <aside className="explorer-detail">
           {item ? (
             <>
-              <h3 className="action-title">{item.name}</h3>
+              <h3 className="action-title"><span className="action-name">{item.name}</span></h3>
               <p className="action-meta">
                 {item.class} · {item.subclass} · id {item.id} · stack {item.stack} · vendor {money(item.vendor)}
               </p>
