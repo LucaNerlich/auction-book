@@ -46,6 +46,26 @@ function Facts({ pairs }) {
   );
 }
 
+/** One imperative line: what to do, not a soft summary. */
+function tipAction(play, scan) {
+  const lot = `${play.size} (${play.bag_slots} ${play.bag_slots === 1 ? "stack" : "stacks"})`;
+  const plan = `Buy ≤ ${money(play.buy_price)} during ${play.buy_window}. List at ${money(play.sell_price)} during ${play.sell_window} (${play.deposit_duration}). Post ${lot}.`;
+  if (!play.actionable) {
+    return `Skip: deposit wipes the edge. Do not run this cycle.`;
+  }
+  const live = scanAdvice(play, scan);
+  if (live?.verdict === "buy") {
+    return `Best choice now: BUY ≤ ${money(play.buy_price)}. Then LIST at ${money(play.sell_price)} during ${play.sell_window}.`;
+  }
+  if (live?.verdict === "at_sell") {
+    return `Best choice now: DO NOT BUY. Wait for ${play.buy_window}, then ${plan}`;
+  }
+  if (live?.verdict === "wait") {
+    return `Best choice: WAIT for ${play.buy_window}, then ${plan}`;
+  }
+  return `Best choice: ${plan}`;
+}
+
 function PlayCard({ play, scan }) {
   const lot = `${play.size} (${play.bag_slots} ${play.bag_slots === 1 ? "stack" : "stacks"})`;
   const live = scanAdvice(play, scan);
@@ -55,16 +75,20 @@ function PlayCard({ play, scan }) {
       <div className={titleRow}>
         <Heading level={3}>{play.name}</Heading>
         <Badge variant={confidenceVariant(play.confidence)} fillStyle="subtle">{play.confidence}</Badge>
+        <Badge variant={play.actionable ? "positive" : "negative"} fillStyle="subtle">
+          {play.actionable ? "do this" : "skip"}
+        </Badge>
       </div>
+      <Heading level={4}>{tipAction(play, scan)}</Heading>
       <Text>{play.market_label} · {play.cycle} · {play.buy_window} → {play.sell_window}</Text>
       <Facts pairs={[
-        ["Buy at or below", money(play.buy_price)],
+        ["Buy ≤", money(play.buy_price)],
         ["List at", money(play.sell_price)],
         ["You receive", money(play.receive_price)],
         ["Lot", lot],
         ["Capital", money(play.capital)],
         [`After ${play.deposit_duration} deposit`, money(play.profit_after_deposit)],
-        ["Do not list below", money(play.do_not_list_below)],
+        ["Floor", money(play.do_not_list_below)],
         ["Net margin", pct(play.net_margin_pct)],
         ...(listing ? [["Browse cheapest", money(listing.min)], ["Browse qty", listing.qty]] : []),
       ]} />
@@ -143,10 +167,13 @@ export function Flips({ rows, market }) {
         return (
           <section key={row.item_id} className={panel}>
             <Heading level={3}>#{row.rank} {row.name}</Heading>
+            <Heading level={4}>
+              Best choice: BUY ≤ {money(row.buy_now)} during {row.cheap_label}. LIST at {money(row.sell_now)} during {row.expensive_label}.
+            </Heading>
             <Text>{row.market_label} · {row.class_name}</Text>
             <Facts pairs={[
-              ["Buy", `${row.cheap_label} · ${money(row.buy_now)}`],
-              ["Sell", `${row.expensive_label} · ${money(row.sell_now)}`],
+              ["Buy ≤", `${row.cheap_label} · ${money(row.buy_now)}`],
+              ["List at", `${row.expensive_label} · ${money(row.sell_now)}`],
               ["Net margin", pct(row.net_margin_pct)],
               ["Per item", money(row.net_copper)],
               ["Score", `${row.score.toFixed(1)} g/wk`],
@@ -184,14 +211,17 @@ export function Seasonal({ report, coverage, market }) {
             <Badge variant={confidenceVariant(row.confidence)} fillStyle="subtle">{row.confidence}</Badge>
           </div>
           <Text>{row.event} · {row.market_label}{row.use ? ` · ${row.use}` : ""}</Text>
+          <Heading level={4}>
+            Best choice: BUY off-window at ≤ {money(row.buy_price)}. SELL during the event at {money(row.sell_price)}.
+          </Heading>
           <Facts pairs={[
-            ["Buy (off)", money(row.buy_price)],
-            ["Sell (event)", money(row.sell_price)],
+            ["Buy ≤", money(row.buy_price)],
+            ["Sell at", money(row.sell_price)],
             ["Net after 5%", pct(row.net_margin_pct)],
             ["Lot", row.lot],
           ]} />
-          <Text>Buy: {row.buy_when}</Text>
-          <Text>Sell: {row.sell_when}</Text>
+          <Text>When to buy: {row.buy_when}</Text>
+          <Text>When to sell: {row.sell_when}</Text>
           {row.series ? <PriceChart series={row.series} /> : null}
         </section>
       ))}
