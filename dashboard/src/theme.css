@@ -114,7 +114,8 @@ a {
   position: relative;
   min-height: 100vh;
   isolation: isolate;
-  overflow-x: clip;
+  /* overflow-x:clip with visible y can force clipping of glyph ink in Chromium */
+  overflow: visible;
 }
 
 .shell::before {
@@ -174,30 +175,42 @@ a {
   flex-direction: column;
   gap: 1.25rem;
   border-right: 1px solid var(--line);
-  background: color-mix(in srgb, var(--ink) 72%, transparent);
-  backdrop-filter: blur(14px);
+  /* Solid fill — backdrop-filter creates a containing block that can clip glyph ink */
+  background: color-mix(in srgb, var(--ink) 92%, transparent);
+  overflow: visible;
 }
 
 .brand {
-  padding: 0.15rem 0.35rem 0.5rem;
+  padding: 0.15rem 0 0.5rem;
   min-width: 0;
+  overflow: visible;
 }
 
 .brand-mark {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  margin: 0;
   font-family: var(--font-display);
   font-weight: 800;
-  /* Syne is wide — fixed size + nowrap so the rail never eats the last glyph */
-  font-size: 1.2rem;
-  letter-spacing: -0.03em;
-  line-height: 1.2;
+  font-size: 1.55rem;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
   color: var(--text);
-  white-space: nowrap;
-  padding-right: 0.15em;
+  overflow: visible;
 }
 
-.brand-mark span {
+.brand-auction,
+.brand-book {
+  display: block;
+  line-height: 1.05;
+  overflow: visible;
+}
+
+.brand-book {
   color: var(--brass);
+  margin-top: -0.08em;
 }
 
 .brand-sub {
@@ -314,17 +327,13 @@ a {
 .view {
   max-width: 1100px;
   animation: enter 380ms var(--ease) both;
+  overflow: visible;
 }
 
+/* Opacity only — transform creates a containing block that can clip descenders */
 @keyframes enter {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .view-head {
@@ -460,8 +469,13 @@ a {
   50% { box-shadow: 0 0 0 4px var(--mint-dim); }
 }
 
+.action {
+  overflow: visible;
+}
+
 .action-body {
   min-width: 0;
+  overflow: visible;
 }
 
 .action-title {
@@ -470,19 +484,20 @@ a {
   align-items: center;
   gap: 0.45rem 0.65rem;
   margin: 0;
-  /* Figtree for tip names — Syne’s tight metrics clipped descenders (g/y/p) */
+  /* Body face + tall line box — Syne clipped descenders on names like Demonsage */
   font-family: var(--font-body);
-  font-size: 1.12rem;
+  font-size: 1.2rem;
   font-weight: 700;
-  letter-spacing: -0.015em;
-  line-height: 1.45;
+  letter-spacing: -0.01em;
+  line-height: 1.7;
   overflow: visible;
 }
 
 .action-name {
   display: inline-block;
-  line-height: 1.45;
-  padding: 0.05em 0 0.12em;
+  line-height: 1.7;
+  padding: 0.15em 0 0.28em;
+  overflow: visible;
 }
 
 .action-line {

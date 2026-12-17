@@ -100,7 +100,10 @@ export default function App() {
       <div className="layout">
         <aside className="rail" aria-label="AuctionBook navigation">
           <div className="brand">
-            <span className="brand-mark">Auction<span>Book</span></span>
+            <p className="brand-mark">
+              <span className="brand-auction">Auction</span>
+              <span className="brand-book">Book</span>
+            </p>
             <p className="brand-sub">Flip desk</p>
           </div>
 
