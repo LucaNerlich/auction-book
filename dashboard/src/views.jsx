@@ -21,6 +21,7 @@ import {
 import { style } from "@react-spectrum/s2/style" with { type: "macro" };
 import { BarChart, LineChart, PriceChart } from "./charts.jsx";
 import { confidenceVariant, money, pct } from "./format.js";
+import { listingFor, scanAdvice, scanAlertVariant } from "./scan.js";
 
 const stack = style({ display: "flex", flexDirection: "column", gap: 16 });
 const wrap = style({ display: "flex", flexWrap: "wrap", gap: 16, alignItems: "end" });
@@ -46,8 +47,10 @@ function Facts({ pairs }) {
   );
 }
 
-function PlayCard({ play }) {
+function PlayCard({ play, scan }) {
   const lot = `${play.size} (${play.bag_slots} ${play.bag_slots === 1 ? "stack" : "stacks"})`;
+  const live = scanAdvice(play, scan);
+  const listing = live ? listingFor(scan, play.item_id) : null;
   return (
     <section className={panel}>
       <div className={titleRow}>
@@ -68,9 +71,16 @@ function PlayCard({ play }) {
         ["Do not list below", money(play.do_not_list_below)],
         ["Net margin", pct(play.net_margin_pct)],
         ["Reliability", play.reliability ?? "—"],
+        ...(listing ? [["Your browse cheapest", money(listing.min)], ["Browse qty", listing.qty]] : []),
       ]} />
+      {live ? (
+        <InlineAlert variant={scanAlertVariant(live.verdict)}>
+          <Heading>Your browse</Heading>
+          <Content>{live.text}</Content>
+        </InlineAlert>
+      ) : null}
       <InlineAlert variant={play.actionable ? "notice" : "negative"}>
-        <Heading>Snapshot</Heading>
+        <Heading>Goonberg snapshot</Heading>
         <Content>{play.snapshot_advice}</Content>
       </InlineAlert>
       <Text>{play.confidence_why}</Text>
@@ -88,13 +98,30 @@ function PlayCard({ play }) {
   );
 }
 
-export function Playbook({ book, market }) {
+export function Playbook({ book, market, scan }) {
   const plays = book.plays.filter((play) => play.market_key === market);
   const also = (book.also_actionable || []).filter((play) => play.market_key === market);
+  const scanForHouse = scan && scan.house === market ? scan : null;
   return (
     <div className={stack}>
       <Heading level={1}>Trading playbook</Heading>
       <Text>{book.intro}</Text>
+      {scanForHouse ? (
+        <InlineAlert variant={scanForHouse.partial ? "notice" : "positive"}>
+          <Heading>Addon browse loaded</Heading>
+          <Content>
+            {scanForHouse.n.toLocaleString()} listings on {scanForHouse.house}
+            {scanForHouse.partial ? " (partial)" : ""} · {scanForHouse.label}. Cheapest listing is not the book{"'"}s 15% median.
+          </Content>
+        </InlineAlert>
+      ) : scan ? (
+        <InlineAlert variant="informative">
+          <Heading>Addon browse is for another house</Heading>
+          <Content>
+            Loaded {scan.house} ({scan.n.toLocaleString()} listings · {scan.label}). Switch the house picker to see live buy signals on matching tips.
+          </Content>
+        </InlineAlert>
+      ) : null}
       <Disclosure>
         <DisclosureTitle>Assumptions behind every tip</DisclosureTitle>
         <DisclosurePanel>
@@ -113,11 +140,11 @@ export function Playbook({ book, market }) {
       <Heading level={2}>Cycles on this house</Heading>
       {plays.length === 0 ? (
         <Text>No playbook cycles were kept for the house selected above.</Text>
-      ) : plays.map((play) => <PlayCard key={play.item_id} play={play} />)}
+      ) : plays.map((play) => <PlayCard key={play.item_id} play={play} scan={scanForHouse} />)}
       {also.length ? (
         <>
           <Heading level={2}>More cycles that survive the deposit</Heading>
-          {also.map((play) => <PlayCard key={`extra-${play.item_id}`} play={play} />)}
+          {also.map((play) => <PlayCard key={`extra-${play.item_id}`} play={play} scan={scanForHouse} />)}
         </>
       ) : null}
     </div>

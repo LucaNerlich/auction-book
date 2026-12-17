@@ -28,6 +28,18 @@ Each row is a playbook cycle or a seasonal stock-up: buy at or below, list at, t
 
 A dataset rebuild rewrites `Suggestions.lua` in the same step. Copy that file into the addon folder again and `/reload`.
 
+### Import a browse into the dashboard
+
+After `/ab scan` (or the Scan button), log out or `/reload` so WoW writes `AuctionBook.lua`, then:
+
+```bash
+npm run import-scan
+```
+
+That reads the Forever account SavedVariables under `/Applications/World of Warcraft/_forever_/WTF/Account/.../SavedVariables/AuctionBook.lua` and writes `dashboard/public/data/scan.json` (gitignored). Restart or refresh the dashboard: Playbook cards for that house show your browse cheapest listing next to the book's buy/sell. The cheapest listing is not the 15% median the book uses.
+
+`npm run import-scan -- --path /path/to/AuctionBook.lua` and `--out path/to/scan.json` override the defaults.
+
 ## Update from the latest Goonberg pack
 
 ```bash

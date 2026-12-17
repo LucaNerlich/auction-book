@@ -3,6 +3,7 @@ __pycache__/
 *.pyc
 .pytest_cache/
 data/raw/
+dashboard/public/data/scan.json
 node_modules/
 dashboard/node_modules/
 dashboard/dist/
