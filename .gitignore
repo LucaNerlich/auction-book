@@ -8,3 +8,8 @@ dashboard/node_modules/
 dashboard/dist/
 *.log
 /.scout
+/.DS_Store
+/.idea
+/dashboard/.DS_Store
+/data/.DS_Store
+/data/reference/.DS_Store
