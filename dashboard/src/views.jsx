@@ -128,14 +128,6 @@ export function Playbook({ book, market, scan }) {
           </Content>
         </InlineAlert>
       ) : null}
-      <Disclosure>
-        <DisclosureTitle>Assumptions</DisclosureTitle>
-        <DisclosurePanel>
-          <div className={stack}>
-            {book.assumptions.map((line) => <Text key={line}>{line}</Text>)}
-          </div>
-        </DisclosurePanel>
-      </Disclosure>
       <Heading level={2}>Cycles</Heading>
       {plays.length === 0 ? (
         <Text>No cycles for this house.</Text>
@@ -273,21 +265,24 @@ export function Overview({ summary, coverage }) {
   const funnel = summary.funnel;
   return (
     <div className={stack}>
-      <Heading level={1}>{summary.label}</Heading>
+      <Heading level={1}>Overview</Heading>
       <Text>
-        {coverage.markets} houses · {coverage.unique_items.toLocaleString()} items · {coverage.first_label} → {coverage.last_label}
+        House pulse for {summary.label}: listed gold, the price index, and how many items clear flip gates.
+      </Text>
+      <Text>
+        Book covers {coverage.markets} houses · {coverage.unique_items.toLocaleString()} items · {coverage.first_label} → {coverage.last_label}
       </Text>
       <Facts pairs={[
         ["Listed gold", `${Math.round(summary.listed_gold_last).toLocaleString()}g`],
         ["Median listed gold", `${Math.round(summary.listed_gold_median).toLocaleString()}g`],
         ["Index", summary.index ? summary.index.value : "n/a"],
         ["Index, 24h", summary.index?.change_24h_pct == null ? "n/a" : `${summary.index.change_24h_pct}%`],
-        ["Items", summary.n_items.toLocaleString()],
+        ["Items on this house", summary.n_items.toLocaleString()],
         ["Cycles kept", funnel.ok ?? 0],
       ]} />
       <div className={split}>
         <section className={panel} style={{ flex: "1 1 360px" }}>
-          <Heading level={3}>Index</Heading>
+          <Heading level={3}>Price index</Heading>
           {summary.index ? (
             <LineChart
               labels={summary.index.series.map((point) => point[0] ? new Date(point[0] * 1000).toISOString().slice(5, 16).replace("T", " ") : "")}
@@ -305,7 +300,8 @@ export function Overview({ summary, coverage }) {
           />
         </section>
       </div>
-      <Heading level={2}>Funnel</Heading>
+      <Heading level={2}>Flip funnel</Heading>
+      <Text>Where items fall out before a cycle is kept — sparse listings, thin margin, unstable prices, and the rest.</Text>
       <section className={panel}>
         <BarChart
           labels={FUNNEL}

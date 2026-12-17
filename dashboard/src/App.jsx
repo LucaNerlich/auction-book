@@ -127,7 +127,7 @@ export default function App() {
         {book ? (
           <>
             <div className={bar}>
-              <Heading level={2}>Goonberg</Heading>
+              <Heading level={2}>AuctionBook</Heading>
               <Picker
                 label="House"
                 items={book.markets.map((item) => ({ id: item.key, name: item.label }))}
