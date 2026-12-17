@@ -32,6 +32,10 @@ const page = style({
   gap: 16,
   padding: 24,
   minHeight: "100vh",
+  // Provider paints a dark/light surface but does not set text color. Without a
+  // theme token, Heading/Text inherit the browser default (near-black) and go
+  // unreadable on the dark header/page.
+  color: "body",
 });
 const bar = style({
   display: "flex",
@@ -40,7 +44,13 @@ const bar = style({
   alignItems: "end",
   justifyContent: "space-between",
 });
+const brand = style({
+  display: "flex",
+  flexDirection: "column",
+  gap: 4,
+});
 
+/** EU PvE (Normal) Alliance — always the default house. */
 const DEFAULT_MARKET = "eu-normal-alliance";
 
 function readView() {
@@ -52,7 +62,7 @@ export default function App() {
   const [book, setBook] = useState(null);
   const [error, setError] = useState(null);
   const [view, setView] = useState(readView);
-  const [market, setMarket] = useState(null);
+  const [market, setMarket] = useState(DEFAULT_MARKET);
   const [bundle, setBundle] = useState(null);
   const [marketError, setMarketError] = useState(null);
 
@@ -67,8 +77,9 @@ export default function App() {
       if (cancel) return;
       const ranked = [...meta.markets].sort((a, b) => b.listed_gold_last - a.listed_gold_last);
       setBook({ meta, playbook, seasonal, top10, markets: ranked });
+      // Keep EU PvE Alliance unless that key is missing from the book.
       const hasDefault = meta.markets.some((item) => item.key === DEFAULT_MARKET);
-      setMarket(hasDefault ? DEFAULT_MARKET : meta.coverage.busiest_key || ranked[0].key);
+      setMarket(hasDefault ? DEFAULT_MARKET : ranked[0]?.key || DEFAULT_MARKET);
     }).catch((err) => {
       if (!cancel) setError(err.message);
     });
@@ -83,7 +94,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!market || (view !== "overview" && view !== "explorer")) return undefined;
+    if (!market) return undefined;
     let cancel = false;
     setBundle(null);
     setMarketError(null);
@@ -93,7 +104,7 @@ export default function App() {
       if (!cancel) setMarketError(err.message);
     });
     return () => { cancel = true; };
-  }, [market, view]);
+  }, [market]);
 
   const choose = (key) => {
     const next = String(key);
@@ -114,35 +125,39 @@ export default function App() {
         {book ? (
           <>
             <div className={bar}>
-              <div>
+              <div className={brand}>
                 <Heading level={2}>Goonberg</Heading>
                 <Text>WoW Forever auction book</Text>
               </div>
-              {view === "overview" || view === "explorer" ? (
-                <Picker
-                  label="House"
-                  items={book.markets.map((item) => ({ id: item.key, name: item.label }))}
-                  selectedKey={market}
-                  onSelectionChange={(key) => setMarket(String(key))}
-                >
-                  {(item) => <PickerItem>{item.name}</PickerItem>}
-                </Picker>
-              ) : null}
+              <Picker
+                label="House"
+                items={book.markets.map((item) => ({ id: item.key, name: item.label }))}
+                selectedKey={market}
+                onSelectionChange={(key) => setMarket(String(key))}
+              >
+                {(item) => <PickerItem>{item.name}</PickerItem>}
+              </Picker>
             </div>
             <Tabs aria-label="Auction book" selectedKey={view} onSelectionChange={choose} density="compact">
               <TabList aria-label="Views">
                 {VIEWS.map(([id, label]) => <Tab key={id} id={id}>{label}</Tab>)}
               </TabList>
-              <TabPanel id="playbook"><Playbook book={book.playbook} /></TabPanel>
-              <TabPanel id="flips"><Flips rows={book.top10} score={book.meta.coverage.score} /></TabPanel>
-              <TabPanel id="seasonal"><Seasonal report={book.seasonal} coverage={book.meta.coverage} /></TabPanel>
+              <TabPanel id="playbook">
+                <Playbook book={book.playbook} market={market} />
+              </TabPanel>
+              <TabPanel id="flips">
+                <Flips rows={book.top10} score={book.meta.coverage.score} market={market} />
+              </TabPanel>
+              <TabPanel id="seasonal">
+                <Seasonal report={book.seasonal} coverage={book.meta.coverage} market={market} />
+              </TabPanel>
               <TabPanel id="overview">
                 {marketError ? <InlineAlert variant="negative"><Heading>House</Heading><Content>{marketError}</Content></InlineAlert> : null}
-                {bundle ? <Overview summary={bundle.summary} coverage={book.meta.coverage} /> : <ProgressCircle aria-label="Loading house" isIndeterminate />}
+                {bundle ? <Overview summary={bundle.summary} coverage={book.meta.coverage} /> : marketError ? null : <ProgressCircle aria-label="Loading house" isIndeterminate />}
               </TabPanel>
               <TabPanel id="explorer">
                 {marketError ? <InlineAlert variant="negative"><Heading>House</Heading><Content>{marketError}</Content></InlineAlert> : null}
-                {bundle ? <Explorer bundle={bundle} /> : <ProgressCircle aria-label="Loading house" isIndeterminate />}
+                {bundle ? <Explorer bundle={bundle} /> : marketError ? null : <ProgressCircle aria-label="Loading house" isIndeterminate />}
               </TabPanel>
             </Tabs>
           </>

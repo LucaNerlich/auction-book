@@ -88,7 +88,9 @@ function PlayCard({ play }) {
   );
 }
 
-export function Playbook({ book }) {
+export function Playbook({ book, market }) {
+  const plays = book.plays.filter((play) => play.market_key === market);
+  const also = (book.also_actionable || []).filter((play) => play.market_key === market);
   return (
     <div className={stack}>
       <Heading level={1}>Trading playbook</Heading>
@@ -108,26 +110,31 @@ export function Playbook({ book }) {
           </div>
         ))}
       </div>
-      <Heading level={2}>The ten cycles</Heading>
-      {book.plays.map((play) => <PlayCard key={play.item_id} play={play} />)}
-      {book.also_actionable?.length ? (
+      <Heading level={2}>Cycles on this house</Heading>
+      {plays.length === 0 ? (
+        <Text>No playbook cycles were kept for the house selected above.</Text>
+      ) : plays.map((play) => <PlayCard key={play.item_id} play={play} />)}
+      {also.length ? (
         <>
           <Heading level={2}>More cycles that survive the deposit</Heading>
-          {book.also_actionable.map((play) => <PlayCard key={`extra-${play.item_id}`} play={play} />)}
+          {also.map((play) => <PlayCard key={`extra-${play.item_id}`} play={play} />)}
         </>
       ) : null}
     </div>
   );
 }
 
-export function Flips({ rows, score }) {
+export function Flips({ rows, score, market }) {
+  const houseRows = rows.filter((row) => row.market_key === market);
   return (
     <div className={stack}>
-      <Heading level={1}>Top 10 flips</Heading>
+      <Heading level={1}>Top flips</Heading>
       <Text>
-        Each item is shown on the house where its score is highest. The score is expected gold per week after the 5% cut, scaled by how well the same shape showed up again. {score}
+        Items whose best score landed on the house selected above. The score is expected gold per week after the 5% cut, scaled by how well the same shape showed up again. {score}
       </Text>
-      {rows.map((row) => {
+      {houseRows.length === 0 ? (
+        <Text>No top flips were kept for the house selected above.</Text>
+      ) : houseRows.map((row) => {
         const labels = row.cycle === "weekly"
           ? ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
           : ["01–07", "07–13", "13–19", "19–01"];
@@ -160,20 +167,22 @@ export function Flips({ rows, score }) {
   );
 }
 
-export function Seasonal({ report, coverage }) {
+export function Seasonal({ report, coverage, market }) {
   const absent = report.events.filter((event) => !event.in_calendar);
   const quiet = report.events.filter((event) => event.in_calendar && !["darkmoon", "winter-veil", "lunar", "love"].includes(event.id));
-  const measured = report.measured.map((row) => ({ ...row, id: `${row.event_id}-${row.item_id}` }));
+  const stockUp = report.stock_up.filter((row) => row.market_key === market);
+  const measuredRows = report.measured.filter((row) => row.market_key === market);
+  const measured = measuredRows.map((row) => ({ ...row, id: `${row.event_id}-${row.item_id}` }));
   return (
     <div className={stack}>
       <Heading level={1}>Seasonal stock-up</Heading>
       <Text>
-        {report.caveat} The price file runs {coverage.first_label} to {coverage.last_label}. Anything outside that is a hypothesis, and a hypothesis has no margin.
+        {report.caveat} The price file runs {coverage.first_label} to {coverage.last_label}. Anything outside that is a hypothesis, and a hypothesis has no margin. Stock-up and measured rows below follow the house selected above.
       </Text>
       <Heading level={2}>Backed by this file</Heading>
-      {report.stock_up.length === 0 ? (
-        <Text>No holiday material cleared a bump on the deepest book and on enough other houses.</Text>
-      ) : report.stock_up.map((row) => (
+      {stockUp.length === 0 ? (
+        <Text>No holiday material cleared a bump for the house selected above.</Text>
+      ) : stockUp.map((row) => (
         <section key={row.item_id} className={panel}>
           <div className={titleRow}>
             <Heading level={3}>{row.name}</Heading>
@@ -196,7 +205,10 @@ export function Seasonal({ report, coverage }) {
           {row.series ? <PriceChart series={row.series} /> : null}
         </section>
       ))}
-      <Heading level={2}>Every measured material</Heading>
+      <Heading level={2}>Measured materials on this house</Heading>
+      {measured.length === 0 ? (
+        <Text>No measured holiday materials for the house selected above.</Text>
+      ) : (
       <TableView aria-label="Measured holiday materials" styles={style({ width: "full" })}>
         <TableHeader>
           <Column id="name" isRowHeader>Item</Column>
@@ -221,11 +233,12 @@ export function Seasonal({ report, coverage }) {
           )}
         </TableBody>
       </TableView>
+      )}
       <Disclosure>
         <DisclosureTitle>Notes on each measured item</DisclosureTitle>
         <DisclosurePanel>
           <div className={stack}>
-            {report.measured.map((row) => (
+            {measuredRows.map((row) => (
               <Text key={`${row.event_id}-${row.item_id}`}>
                 <strong>{row.name}.</strong> {row.text} {row.storage || ""} {row.hold || ""}
               </Text>
@@ -287,7 +300,7 @@ export function Overview({ summary, coverage }) {
       </Text>
       <InlineAlert variant="notice">
         <Heading>The whole file</Heading>
-        <Content>Across this whole file, not only the house selected above: {coverage.index_note}</Content>
+        <Content>House stats below follow the header selector. Across every house in the file: {coverage.index_note}</Content>
       </InlineAlert>
       <Facts pairs={[
         ["Listed gold", `${Math.round(summary.listed_gold_last).toLocaleString()}g`],
