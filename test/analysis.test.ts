@@ -276,7 +276,47 @@ test("raid craft catalog aggregates Forever flask reagents", () => {
         label: "EU · Normal · Alliance",
         items: [
           { id: 13468, name: "Black Lotus", median_price: 140000, median_qty: 600, eligible: false, reject: "unstable", cycle: "weekly" },
-          { id: 18256, name: "Imbued Vial", median_price: 5500, median_qty: 180, eligible: true, cycle: "weekly", cheap: "Thursday", expensive: "Sunday", net_margin_pct: 0.1 },
+          {
+            id: 18256,
+            name: "Imbued Vial",
+            median_price: 5500,
+            median_qty: 180,
+            eligible: true,
+            cycle: "weekly",
+            cheap: "Saturday",
+            expensive: "Tuesday",
+            net_margin_pct: 0.1,
+            buy_now: 5000,
+            sell_now: 6000,
+            stack: 20,
+            vendor: 100,
+            cheap_qty: 180,
+            removal_p25: 20,
+            reliability: 0.5,
+            lag_corr: 0.4,
+            spearman: 0.7,
+            score: 2,
+          },
+          {
+            id: 13512,
+            name: "Flask of Supreme Power",
+            median_price: 350000,
+            median_qty: 40,
+            eligible: true,
+            cycle: "weekly",
+            cheap: "Saturday",
+            expensive: "Tuesday",
+            buy_now: 330000,
+            sell_now: 400000,
+            stack: 5,
+            vendor: 5000,
+            cheap_qty: 40,
+            removal_p25: 5,
+            reliability: 0.5,
+            lag_corr: 0.4,
+            spearman: 0.7,
+            score: 10,
+          },
         ],
       },
     ],
@@ -286,6 +326,16 @@ test("raid craft catalog aggregates Forever flask reagents", () => {
   const vial = report.ingredients.find((row) => row.item_id === 18256);
   assert.equal(vial?.signal, "thin_vs_demand");
   assert.ok(vial?.feeds.some((name) => name.includes("Natural")));
+  assert.ok(report.suggestions.length >= 2);
+  const ingredientTip = report.suggestions.find((row) => row.role === "ingredient" && row.play.item_id === 18256);
+  assert.ok(ingredientTip);
+  assert.equal(ingredientTip.play.buy_price, 5000);
+  assert.equal(ingredientTip.play.sell_price, 6000);
+  assert.match(ingredientTip.play.text, /Buy Imbued Vial/);
+  assert.match(ingredientTip.play.text, /Saturday/);
+  const craftTip = report.suggestions.find((row) => row.role === "craft" && row.play.item_id === 13512);
+  assert.ok(craftTip);
+  assert.ok(report.actionable_count >= 1);
 });
 
 test("parse AuctionBook SavedVariables blob", () => {

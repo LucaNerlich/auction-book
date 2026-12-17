@@ -161,7 +161,7 @@ export default function App() {
                 <Seasonal report={book.seasonal} coverage={book.meta.coverage} market={market} />
               </TabPanel>
               <TabPanel id="raid">
-                <RaidDemand report={book.raid} market={market} />
+                <RaidDemand report={book.raid} market={market} scan={scan} />
               </TabPanel>
               <TabPanel id="overview">
                 {marketError ? <InlineAlert variant="negative"><Heading>House</Heading><Content>{marketError}</Content></InlineAlert> : null}

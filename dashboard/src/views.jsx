@@ -374,18 +374,37 @@ export function Overview({ summary, coverage }) {
   );
 }
 
-export function RaidDemand({ report, market }) {
+export function RaidDemand({ report, market, scan }) {
   const ingredients = report.ingredients.filter((row) => row.market_key === market);
   const thin = ingredients.filter((row) => row.signal === "thin_vs_demand");
   const cycles = ingredients.filter((row) => row.signal === "cycle_ok");
   const watched = ingredients.filter((row) => row.signal === "watched");
   const tableRows = ingredients.map((row) => ({ ...row, id: String(row.item_id) }));
+  const tips = (report.suggestions || []).filter((row) => row.play.market_key === market);
+  const actionable = tips.filter((row) => row.play.actionable);
+  const scanForHouse = scan && scan.house === market ? scan : null;
   return (
     <div className={stack}>
       <Heading level={1}>Raid craft demand</Heading>
       <Text>
-        {report.caveat} Recipes are {report.profession} crafts from Forever wago build {report.build} ({report.recipe_count} curated). Rows below follow the house selected above.
+        {report.caveat} Recipes are {report.profession} crafts from Forever wago build {report.build} ({report.recipe_count} curated). Tips and rows below follow the house selected above.
       </Text>
+      <Heading level={2}>Buy and sell tips</Heading>
+      <Text>
+        Same Playbook language: buy in the cheap window, list in the expensive window, 5% cut and deposit for the auction length that covers the sell bin. {actionable.length} of {tips.length} tip{tips.length === 1 ? "" : "s"} on this house still show a profit after deposit.
+      </Text>
+      {tips.length === 0 ? (
+        <Text>No raid reagent or finished craft cleared the flip gates on this house.</Text>
+      ) : tips.map((row) => (
+        <div key={`${row.role}-${row.play.item_id}`} className={stack}>
+          <Text>
+            <Badge variant={row.role === "ingredient" ? "informative" : "notice"} fillStyle="subtle">{row.role}</Badge>
+            {row.role === "ingredient" ? ` · feeds ${row.recipe_count} craft${row.recipe_count === 1 ? "" : "s"}` : " · finished consumable"}
+            {row.signal ? ` · ${row.signal}` : ""}
+          </Text>
+          <PlayCard play={row.play} scan={scanForHouse} />
+        </div>
+      ))}
       <Heading level={2}>Thin versus recipe demand</Heading>
       {thin.length === 0 ? (
         <Text>No reagent on this house cleared the thin-book gate.</Text>

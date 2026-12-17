@@ -55,7 +55,7 @@ By default `npm run update` scores only **EU · Normal · Alliance** (`eu-normal
 
 ### Raid craft demand
 
-`analysis/raid_crafts.json` is a curated set of Forever Alchemy raid/high consumable recipes taken from wago.tools `SpellReagents` / `SpellEffect` / `SkillLineAbility` / `SpellName` on the same build (not invented reagent counts). `npm run build` / `npm run update` joins those reagents to each scored house and writes `dashboard/public/data/raid_demand.json`. The dashboard **Raid** tab highlights ingredients that look thin versus that recipe demand (default house EU · Normal · Alliance) and notes which ones already clear a cycle in the book. Listed quantity is still not sales.
+`analysis/raid_crafts.json` is a curated set of Forever Alchemy raid/high consumable recipes taken from wago.tools `SpellReagents` / `SpellEffect` / `SkillLineAbility` / `SpellName` on the same build (not invented reagent counts). `npm run build` / `npm run update` joins those reagents (and the finished crafts) to each scored house and writes `dashboard/public/data/raid_demand.json`. The dashboard **Raid** tab leads with Playbook-style buy/sell tips when a raid reagent or finished consumable clears the same flip gates, then lists thin-vs-demand ingredients (default house EU · Normal · Alliance). Tips reuse the book's cheap/expensive quotes, 5% cut, and deposit math. Listed quantity is still not sales.
 
 The numbers in the next sections are the pack named in `data/processed/goonberg_source.txt`.
 
