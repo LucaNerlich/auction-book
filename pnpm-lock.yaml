@@ -1,0 +1,29 @@
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+importers:
+
+  .:
+    dependencies:
+      hyparquet-writer:
+        specifier: ^0.18.9
+        version: 0.18.9
+
+packages:
+
+  hyparquet-writer@0.18.9:
+    resolution: {integrity: sha512-h7iqkKjilAWEyTROtfJgIW6iyy7iGzNQZgyf4hisNsEua6ZFfPTlIi2EP2/l0++v128V2UzzMC5aHm66InFb5g==}
+
+  hyparquet@1.35.1:
+    resolution: {integrity: sha512-dFXyV240qENWh0KIcfBoZLvVJlV5cHIn7s+YugA4s/qceJdS/MzOQenNrM74gaM+8MCCJZm2ZasbJpHDGT8/0A==}
+
+snapshots:
+
+  hyparquet-writer@0.18.9:
+    dependencies:
+      hyparquet: 1.35.1
+
+  hyparquet@1.35.1: {}
