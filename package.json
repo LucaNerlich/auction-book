@@ -5,7 +5,8 @@
   "scripts": {
     "test": "node --experimental-strip-types --test test/*.test.ts",
     "update": "node --experimental-strip-types analysis/update.ts",
-    "build": "node --experimental-strip-types analysis/build.ts"
+    "build": "node --experimental-strip-types analysis/build.ts",
+    "import-scan": "node --experimental-strip-types analysis/scan.ts"
   },
   "dependencies": {
     "hyparquet-writer": "^0.18.9"

@@ -10,6 +10,7 @@ import { parsePack, resolutionOf } from "../analysis/parse.ts";
 import { measureItem } from "../analysis/seasonal.ts";
 import { ADDON_FILE, renderSuggestions } from "../analysis/suggestions.ts";
 import { pickPack } from "../analysis/update.ts";
+import { parseAuctionBookSavedVariables, scanAdvice } from "../analysis/scan.ts";
 
 const SAMPLE = `
 GoonbergPack = {
@@ -204,6 +205,42 @@ test("committed suggestions match the dashboard json", () => {
   const text = renderSuggestions(playbook, seasonal, meta.coverage.snapshot_label);
   assert.equal(readFileSync(ADDON_FILE, "utf8"), text);
   assert.match(text, /id = 13468/);
-  assert.match(text, /buy = 141322/);
+  assert.match(text, /buy = 141828/);
   assert.match(text, /id = 11404/);
+});
+
+test("parse AuctionBook SavedVariables blob", () => {
+  const sample = `
+AuctionBookDB = {
+["scan"] = {
+["house"] = "eu-normal-alliance",
+["blob"] = "11737,250000,3;248821,18000,40",
+["t"] = 1797497108,
+["n"] = 2,
+["partial"] = false,
+},
+}
+`;
+  const scan = parseAuctionBookSavedVariables(sample);
+  assert.equal(scan.house, "eu-normal-alliance");
+  assert.equal(scan.n, 2);
+  assert.equal(scan.partial, false);
+  assert.equal(scan.prices["11737"].min, 250000);
+  assert.equal(scan.prices["248821"].qty, 40);
+  assert.ok(scan.label.includes("2026"));
+  const buy = scanAdvice({
+    min: 18000,
+    qty: 40,
+    buy: 19000,
+    sell: 21000,
+    cycle: "daily",
+    buyWindow: "07:00–13:00",
+    sellWindow: "19:00–01:00",
+    weekday: scan.weekday,
+    hour: 9,
+    when: scan.label,
+    money: fmtMoney,
+  });
+  assert.equal(buy.verdict, "buy");
+  assert.match(buy.text, /buy candidate/);
 });

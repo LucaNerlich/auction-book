@@ -65,6 +65,7 @@ export default function App() {
   const [market, setMarket] = useState(DEFAULT_MARKET);
   const [bundle, setBundle] = useState(null);
   const [marketError, setMarketError] = useState(null);
+  const [scan, setScan] = useState(null);
 
   useEffect(() => {
     let cancel = false;
@@ -82,6 +83,12 @@ export default function App() {
       setMarket(hasDefault ? DEFAULT_MARKET : ranked[0]?.key || DEFAULT_MARKET);
     }).catch((err) => {
       if (!cancel) setError(err.message);
+    });
+    // Optional local addon browse (npm run import-scan). Missing file is fine.
+    loadJson("./data/scan.json").then((next) => {
+      if (!cancel) setScan(next);
+    }).catch(() => {
+      if (!cancel) setScan(null);
     });
     return () => { cancel = true; };
   }, []);
@@ -143,7 +150,7 @@ export default function App() {
                 {VIEWS.map(([id, label]) => <Tab key={id} id={id}>{label}</Tab>)}
               </TabList>
               <TabPanel id="playbook">
-                <Playbook book={book.playbook} market={market} />
+                <Playbook book={book.playbook} market={market} scan={scan} />
               </TabPanel>
               <TabPanel id="flips">
                 <Flips rows={book.top10} score={book.meta.coverage.score} market={market} />
