@@ -156,7 +156,7 @@ export default function App() {
           {book ? (
             <>
               {view === "playbook" ? <Playbook book={book.playbook} market={market} scan={scan} /> : null}
-              {view === "flips" ? <Flips rows={book.top10} market={market} /> : null}
+              {view === "flips" ? <Flips rows={book.top10} market={market} scan={scan} /> : null}
               {view === "seasonal" ? (
                 <Seasonal report={book.seasonal} coverage={book.meta.coverage} market={market} />
               ) : null}
