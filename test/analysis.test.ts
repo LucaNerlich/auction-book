@@ -11,6 +11,13 @@ import { measureItem } from "../analysis/seasonal.ts";
 import { ADDON_FILE, renderSuggestions } from "../analysis/suggestions.ts";
 import { DEFAULT_UPDATE_MARKETS, pickPack, resolveUpdateMarkets } from "../analysis/update.ts";
 import { parseAuctionBookSavedVariables, scanAdvice } from "../analysis/scan.ts";
+import {
+  aggregateReagentDemand,
+  buildRaidDemand,
+  classifyRaidIngredient,
+  DEFAULT_RAID_MARKET,
+  RAID_CRAFTS,
+} from "../analysis/raid.ts";
 
 const SAMPLE = `
 GoonbergPack = {
@@ -218,6 +225,67 @@ test("committed suggestions match the dashboard json", () => {
   assert.match(text, /id = 13468/);
   assert.match(text, /buy = 141828/);
   assert.match(text, /id = 11404/);
+});
+
+test("raid craft catalog aggregates Forever flask reagents", () => {
+  assert.equal(DEFAULT_RAID_MARKET, "eu-normal-alliance");
+  assert.ok(RAID_CRAFTS.recipes.length >= 20);
+  const supreme = RAID_CRAFTS.recipes.find((row) => row.name === "Flask of Supreme Power");
+  assert.ok(supreme);
+  assert.deepEqual(
+    supreme.reagents.map((row) => [row.item_id, row.qty]),
+    [
+      [13463, 30],
+      [13465, 10],
+      [13468, 1],
+      [8925, 1],
+    ],
+  );
+  const natural = RAID_CRAFTS.recipes.find((row) => row.name === "Flask of Natural Aggression");
+  assert.ok(natural);
+  assert.ok(natural.reagents.some((row) => row.item_id === 248822)); // Death Lotus
+  const demand = aggregateReagentDemand();
+  assert.ok((demand.get(13468)?.feeds.length || 0) >= 5); // Black Lotus
+  assert.ok((demand.get(248822)?.feeds.length || 0) >= 4); // Death Lotus
+  const thin = classifyRaidIngredient({
+    recipe_count: 5,
+    demand_units: 5,
+    median_qty: 180,
+    eligible: true,
+    cycle: "weekly",
+  });
+  assert.equal(thin.signal, "thin_vs_demand");
+  const cycle = classifyRaidIngredient({
+    recipe_count: 2,
+    demand_units: 30,
+    median_qty: 5000,
+    eligible: true,
+    cycle: "daily",
+  });
+  assert.equal(cycle.signal, "cycle_ok");
+  const names = new Map([
+    [13468, "Black Lotus"],
+    [8925, "Crystal Vial"],
+    [13463, "Dreamfoil"],
+    [13465, "Mountain Silversage"],
+  ]);
+  const report = buildRaidDemand(
+    [
+      {
+        key: "eu-normal-alliance",
+        label: "EU · Normal · Alliance",
+        items: [
+          { id: 13468, name: "Black Lotus", median_price: 140000, median_qty: 600, eligible: false, reject: "unstable", cycle: "weekly" },
+          { id: 18256, name: "Imbued Vial", median_price: 5500, median_qty: 180, eligible: true, cycle: "weekly", cheap: "Thursday", expensive: "Sunday", net_margin_pct: 0.1 },
+        ],
+      },
+    ],
+    names,
+  );
+  assert.equal(report.default_market, "eu-normal-alliance");
+  const vial = report.ingredients.find((row) => row.item_id === 18256);
+  assert.equal(vial?.signal, "thin_vs_demand");
+  assert.ok(vial?.feeds.some((name) => name.includes("Natural")));
 });
 
 test("parse AuctionBook SavedVariables blob", () => {

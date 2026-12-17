@@ -53,6 +53,10 @@ By default `npm run update` scores only **EU · Normal · Alliance** (`eu-normal
 
 `npm run update -- --force` rebuilds the pack already named in the stamp. `bash scripts/download_sources.sh` only downloads. `npm run build -- --raw data/raw/unpacked` scores a pack that is already unpacked (all houses unless you pass `--markets` / `--all`). The Forever item tables (`ItemSparse` / `Item` / `ItemSubClass`) are committed under `data/reference/source/` from wago.tools build 1.60.1.71427; `npm run update` / `bash scripts/download_sources.sh` refresh them when missing or when `WAGO_BUILD` is set. Raw Goonberg zips stay untracked under `data/raw/`. Scoring, parquet, and the Lua export run in Node, the same toolchain as the dashboard. Tests: `npm test`.
 
+### Raid craft demand
+
+`analysis/raid_crafts.json` is a curated set of Forever Alchemy raid/high consumable recipes taken from wago.tools `SpellReagents` / `SpellEffect` / `SkillLineAbility` / `SpellName` on the same build (not invented reagent counts). `npm run build` / `npm run update` joins those reagents to each scored house and writes `dashboard/public/data/raid_demand.json`. The dashboard **Raid** tab highlights ingredients that look thin versus that recipe demand (default house EU · Normal · Alliance) and notes which ones already clear a cycle in the book. Listed quantity is still not sales.
+
 The numbers in the next sections are the pack named in `data/processed/goonberg_source.txt`.
 
 ## What this file covers

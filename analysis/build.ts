@@ -7,6 +7,7 @@ import { writeAuctions, writeJson, writeMetrics } from "./export.ts";
 import { fallbackItem, loadItems, type ItemInfo } from "./items.ts";
 import { parsePack, resolutionOf, SLOT_SECONDS, type MarketPack } from "./parse.ts";
 import { buildPlay, buildPlaybook } from "./playbook.ts";
+import { buildRaidDemand, DEFAULT_RAID_MARKET, RAID_CRAFTS } from "./raid.ts";
 import { attachNames, buildSeasonalReport, TRACKED_IDS } from "./seasonal.ts";
 import { median, num, pythonRound } from "./stats.ts";
 import { writeSuggestions } from "./suggestions.ts";
@@ -535,15 +536,50 @@ export async function build(raw: string, dbc: string, processed: string, publicD
     writeJson(path.join(folder, "items.json"), market.explorer);
     writeJson(path.join(folder, "series.json"), market.series);
   }
+  const raidNames = new Map<number, string>();
+  for (const recipe of RAID_CRAFTS.recipes) {
+    const product = items.get(recipe.item_id) ?? fallbackItem(recipe.item_id);
+    raidNames.set(recipe.item_id, product.name);
+    for (const mat of recipe.reagents) {
+      const info = items.get(mat.item_id) ?? fallbackItem(mat.item_id);
+      raidNames.set(mat.item_id, info.name);
+    }
+  }
+  const raid = buildRaidDemand(
+    markets.map((market) => ({
+      key: market.key,
+      label: market.label,
+      items: market.explorer.map((row) => ({
+        id: row.id,
+        name: row.name,
+        median_price: row.median_price,
+        median_qty: row.median_qty,
+        listing_freq: row.listing_freq,
+        cycle: row.cycle,
+        cheap: row.cheap,
+        expensive: row.expensive,
+        net_margin_pct: row.net_margin_pct,
+        score: row.score,
+        eligible: row.eligible,
+        reject: row.reject,
+      })),
+    })),
+    raidNames,
+    { defaultMarket: markets.some((market) => market.key === DEFAULT_RAID_MARKET) ? DEFAULT_RAID_MARKET : markets[0]?.key },
+  );
+
   writeJson(path.join(publicDir, "meta.json"), { markets: markets.map(marketMeta), coverage });
   writeJson(path.join(publicDir, "top10.json"), top.map((row, index) => publicFlip(row, index + 1)));
   writeJson(path.join(publicDir, "playbook.json"), playbook);
   writeJson(path.join(publicDir, "seasonal.json"), report);
+  writeJson(path.join(publicDir, "raid_demand.json"), raid);
   writeSuggestions(playbook, report, coverage.snapshot_label || "");
   writeJson(path.join(processed, "coverage.json"), coverage);
   writeJson(path.join(processed, "top10.json"), top.map((row, index) => publicFlip(row, index + 1)));
-  console.log(`eligible rows ${markets.reduce((sum, market) => sum + market.eligible.length, 0)}, unique ${ranked.length}, top ${top.length}, playbook actionable ${playbook.actionable_count}, stock-up ${report.stock_up.length}`);
-  return { coverage, top, playbook, seasonal: report };
+  writeJson(path.join(processed, "raid_demand.json"), raid);
+  const thin = raid.ingredients.filter((row) => row.signal === "thin_vs_demand").length;
+  console.log(`eligible rows ${markets.reduce((sum, market) => sum + market.eligible.length, 0)}, unique ${ranked.length}, top ${top.length}, playbook actionable ${playbook.actionable_count}, stock-up ${report.stock_up.length}, raid ingredients ${raid.ingredients.length} (${thin} thin)`);
+  return { coverage, top, playbook, seasonal: report, raid };
 }
 
 const invoked = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname);

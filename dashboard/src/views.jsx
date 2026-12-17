@@ -20,7 +20,7 @@ import {
 } from "@react-spectrum/s2";
 import { style } from "@react-spectrum/s2/style" with { type: "macro" };
 import { BarChart, LineChart, PriceChart } from "./charts.jsx";
-import { confidenceVariant, money, pct } from "./format.js";
+import { confidenceVariant, money, pct, raidSignalVariant } from "./format.js";
 import { listingFor, scanAdvice, scanAlertVariant } from "./scan.js";
 
 const stack = style({ display: "flex", flexDirection: "column", gap: 16 });
@@ -370,6 +370,112 @@ export function Overview({ summary, coverage }) {
           Quest items, bind-on-pickup, and items with no Forever item-table row never enter the score. Sparse means the item was not listed often enough across the 13 days. Illiquid means the median stack on the house was under 20. Unstable means the cheap hour and the expensive hour did not agree in both halves of the file.
         </Text>
       </section>
+    </div>
+  );
+}
+
+export function RaidDemand({ report, market }) {
+  const ingredients = report.ingredients.filter((row) => row.market_key === market);
+  const thin = ingredients.filter((row) => row.signal === "thin_vs_demand");
+  const cycles = ingredients.filter((row) => row.signal === "cycle_ok");
+  const watched = ingredients.filter((row) => row.signal === "watched");
+  const tableRows = ingredients.map((row) => ({ ...row, id: String(row.item_id) }));
+  return (
+    <div className={stack}>
+      <Heading level={1}>Raid craft demand</Heading>
+      <Text>
+        {report.caveat} Recipes are {report.profession} crafts from Forever wago build {report.build} ({report.recipe_count} curated). Rows below follow the house selected above.
+      </Text>
+      <Heading level={2}>Thin versus recipe demand</Heading>
+      {thin.length === 0 ? (
+        <Text>No reagent on this house cleared the thin-book gate.</Text>
+      ) : thin.map((row) => (
+        <section key={row.item_id} className={panel}>
+          <div className={titleRow}>
+            <Heading level={3}>{row.name}</Heading>
+            <Badge variant={raidSignalVariant(row.signal)} fillStyle="subtle">{row.signal}</Badge>
+          </div>
+          <Text>{row.market_label} · feeds {row.recipe_count} craft{row.recipe_count === 1 ? "" : "s"} · {row.demand_units} units if you craft one of each</Text>
+          <Text>{row.why}</Text>
+          <Facts pairs={[
+            ["Median list", money(row.median_price)],
+            ["Listed qty", row.median_qty == null ? "n/a" : Math.round(row.median_qty)],
+            ["Coverage (qty / demand)", row.coverage_ratio == null ? "n/a" : row.coverage_ratio],
+            ["Cycle", row.eligible && row.cycle ? `${row.cheap} → ${row.expensive}` : (row.reject || "—")],
+            ["Net margin", pct(row.net_margin_pct)],
+          ]} />
+          <Text>Feeds: {row.feeds.join(", ")}</Text>
+        </section>
+      ))}
+      <Heading level={2}>Already a cycle on this house</Heading>
+      {cycles.length === 0 ? (
+        <Text>No demand reagent also clears the flip gates here.</Text>
+      ) : (
+        <TableView aria-label="Cycle reagents with raid demand" styles={style({ width: "full" })}>
+          <TableHeader>
+            <Column id="name" isRowHeader>Item</Column>
+            <Column id="feeds">Crafts</Column>
+            <Column id="qty">Qty</Column>
+            <Column id="cycle">Cycle</Column>
+            <Column id="net">Net</Column>
+          </TableHeader>
+          <TableBody items={cycles.map((row) => ({ ...row, id: String(row.item_id) }))}>
+            {(row) => (
+              <Row>
+                <Cell>{row.name}</Cell>
+                <Cell>{row.recipe_count}</Cell>
+                <Cell>{row.median_qty == null ? "—" : Math.round(row.median_qty)}</Cell>
+                <Cell>{row.cycle}</Cell>
+                <Cell>{pct(row.net_margin_pct)}</Cell>
+              </Row>
+            )}
+          </TableBody>
+        </TableView>
+      )}
+      <Heading level={2}>All demand reagents on this house</Heading>
+      {tableRows.length === 0 ? (
+        <Text>No raid-demand reagents for the house selected above.</Text>
+      ) : (
+        <TableView aria-label="Raid demand reagents" styles={style({ width: "full" })}>
+          <TableHeader>
+            <Column id="name" isRowHeader>Item</Column>
+            <Column id="signal">Signal</Column>
+            <Column id="feeds">Crafts</Column>
+            <Column id="price">Median</Column>
+            <Column id="qty">Qty</Column>
+            <Column id="reject">Book</Column>
+          </TableHeader>
+          <TableBody items={tableRows}>
+            {(row) => (
+              <Row>
+                <Cell>{row.name}</Cell>
+                <Cell>{row.signal}</Cell>
+                <Cell>{row.recipe_count}</Cell>
+                <Cell>{money(row.median_price)}</Cell>
+                <Cell>{row.median_qty == null ? "—" : Math.round(row.median_qty)}</Cell>
+                <Cell>{row.eligible ? row.cycle : (row.reject || "—")}</Cell>
+              </Row>
+            )}
+          </TableBody>
+        </TableView>
+      )}
+      <Disclosure>
+        <DisclosureTitle>Curated recipes ({report.recipes.length})</DisclosureTitle>
+        <DisclosurePanel>
+          <div className={stack}>
+            {report.recipes.map((recipe) => (
+              <Text key={recipe.spell_id}>
+                <strong>{recipe.name}</strong> ({recipe.tier}): {recipe.reagents.map((mat) => `${mat.qty}× ${mat.name}`).join(", ")}
+              </Text>
+            ))}
+            {watched.length ? (
+              <Text>
+                Deep-book watched reagents on this house: {watched.map((row) => row.name).join(", ")}.
+              </Text>
+            ) : null}
+          </div>
+        </DisclosurePanel>
+      </Disclosure>
     </div>
   );
 }

@@ -16,12 +16,13 @@ import {
 import "@react-spectrum/s2/page.css";
 import { style } from "@react-spectrum/s2/style" with { type: "macro" };
 import { loadJson, loadMarket } from "./data.js";
-import { Explorer, Flips, Overview, Playbook, Seasonal } from "./views.jsx";
+import { Explorer, Flips, Overview, Playbook, RaidDemand, Seasonal } from "./views.jsx";
 
 const VIEWS = [
   ["playbook", "Playbook"],
   ["flips", "Top 10"],
   ["seasonal", "Seasonal"],
+  ["raid", "Raid"],
   ["overview", "Overview"],
   ["explorer", "Explorer"],
 ];
@@ -74,10 +75,11 @@ export default function App() {
       loadJson("./data/playbook.json"),
       loadJson("./data/seasonal.json"),
       loadJson("./data/top10.json"),
-    ]).then(([meta, playbook, seasonal, top10]) => {
+      loadJson("./data/raid_demand.json"),
+    ]).then(([meta, playbook, seasonal, top10, raid]) => {
       if (cancel) return;
       const ranked = [...meta.markets].sort((a, b) => b.listed_gold_last - a.listed_gold_last);
-      setBook({ meta, playbook, seasonal, top10, markets: ranked });
+      setBook({ meta, playbook, seasonal, top10, raid, markets: ranked });
       // Keep EU PvE Alliance unless that key is missing from the book.
       const hasDefault = meta.markets.some((item) => item.key === DEFAULT_MARKET);
       setMarket(hasDefault ? DEFAULT_MARKET : ranked[0]?.key || DEFAULT_MARKET);
@@ -157,6 +159,9 @@ export default function App() {
               </TabPanel>
               <TabPanel id="seasonal">
                 <Seasonal report={book.seasonal} coverage={book.meta.coverage} market={market} />
+              </TabPanel>
+              <TabPanel id="raid">
+                <RaidDemand report={book.raid} market={market} />
               </TabPanel>
               <TabPanel id="overview">
                 {marketError ? <InlineAlert variant="negative"><Heading>House</Heading><Content>{marketError}</Content></InlineAlert> : null}
