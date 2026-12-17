@@ -20,7 +20,7 @@ import {
 import { style } from "@react-spectrum/s2/style" with { type: "macro" };
 import { BarChart, LineChart, PriceChart } from "./charts.jsx";
 import { confidenceVariant, money, pct, raidSignalVariant } from "./format.js";
-import { listingFor, scanAdvice, scanAlertVariant } from "./scan.js";
+import { listingFor, scanAdvice } from "./scan.js";
 
 const stack = style({ display: "flex", flexDirection: "column", gap: 16 });
 const wrap = style({ display: "flex", flexWrap: "wrap", gap: 16, alignItems: "end" });
@@ -66,18 +66,8 @@ function PlayCard({ play, scan }) {
         [`After ${play.deposit_duration} deposit`, money(play.profit_after_deposit)],
         ["Do not list below", money(play.do_not_list_below)],
         ["Net margin", pct(play.net_margin_pct)],
-        ...(listing ? [["Your browse cheapest", money(listing.min)], ["Browse qty", listing.qty]] : []),
+        ...(listing ? [["Browse cheapest", money(listing.min)], ["Browse qty", listing.qty]] : []),
       ]} />
-      {live ? (
-        <InlineAlert variant={scanAlertVariant(live.verdict)}>
-          <Heading>Your browse</Heading>
-          <Content>{live.text}</Content>
-        </InlineAlert>
-      ) : null}
-      <InlineAlert variant={play.actionable ? "notice" : "negative"}>
-        <Heading>Snapshot</Heading>
-        <Content>{play.snapshot_advice}</Content>
-      </InlineAlert>
       <Disclosure>
         <DisclosureTitle>Risks</DisclosureTitle>
         <DisclosurePanel>
