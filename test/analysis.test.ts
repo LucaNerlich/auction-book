@@ -1,0 +1,209 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { localClock } from "../analysis/clock.ts";
+import { analyzeSeries } from "../analysis/cycles.ts";
+import { depositCopper, fmtMoney, minListPrice, netMargin } from "../analysis/economics.ts";
+import { pythonRound } from "../analysis/stats.ts";
+import { loadItems } from "../analysis/items.ts";
+import { parsePack, resolutionOf } from "../analysis/parse.ts";
+import { measureItem } from "../analysis/seasonal.ts";
+import { ADDON_FILE, renderSuggestions } from "../analysis/suggestions.ts";
+import { pickPack } from "../analysis/update.ts";
+
+const SAMPLE = `
+GoonbergPack = {
+v = 2,
+market = "US PvP - Horde",
+t = 1797399156,
+slot = 21600,
+base = 83154,
+days = "0 4 5",
+items = {
+[2589]="2s,1e;0,2s,1e;4,3c,2s;5,4a,rs",
+}
+}
+`;
+
+test("parse pack and resolution", () => {
+  const pack = parsePack(SAMPLE);
+  assert.equal(pack.region, "US");
+  assert.equal(pack.ruleset, "PvP");
+  assert.equal(pack.faction, "Horde");
+  assert.equal(pack.key, "us-pvp-horde");
+  assert.deepEqual(pack.snapshot.get(2589), [100, 50]);
+  const points = pack.history.get(2589)!;
+  assert.deepEqual(points.map((row) => row[0]), [83154, 83158, 83159]);
+  assert.equal(resolutionOf(points[0][0]), "day");
+  assert.equal(resolutionOf(points[1][0]), "day");
+  assert.equal(resolutionOf(points[2][0]), "6h");
+  assert.equal(points[1][1], parseInt("3c", 36));
+});
+
+test("rejects an unknown pack version", () => {
+  assert.throws(() => parsePack('v = 1,\nmarket = "US PvP - Horde",\nt = 1,\nslot = 21600,\nbase = 1,\n'), /unsupported/);
+});
+
+function grid(n = 56) {
+  const slot = Array.from({ length: n }, (_, i) => 83159 + i);
+  const ts = slot.map((value) => value * 21600);
+  return { slot, ts, ...localClock(ts, "America/New_York") };
+}
+
+function run(price: number[], qty: number[], bonding = 0, classId = 7) {
+  const { slot, ts, weekdays, hours } = grid(price.length);
+  return analyzeSeries(price, qty, slot, ts, weekdays, hours, bonding, classId);
+}
+
+test("weekly cycle clears the gates", () => {
+  const { weekdays } = grid();
+  const price = weekdays.map((day) => (day === 1 ? 1000 : day === 4 ? 2000 : 1400));
+  const row = run(price, price.map(() => 100));
+  assert.equal(row.eligible, true, row.reject);
+  assert.equal(row.cycle, "weekly");
+  assert.equal(row.cheapLabel, "Tuesday");
+  assert.equal(row.expensiveLabel, "Friday");
+  assert.ok(row.netMarginPct > 0.05);
+  assert.ok(row.score > 0);
+});
+
+test("daily cycle clears the gates", () => {
+  const { hours } = grid();
+  const price = hours.map((hour) => ({ 0: 1000, 2: 1800 }[Math.floor(hour / 6)] ?? 1400));
+  const row = run(price, price.map(() => 80));
+  assert.equal(row.eligible, true, row.reject);
+  assert.equal(row.cycle, "daily");
+  assert.ok(row.cheapLabel?.includes("01:00"));
+  assert.ok(row.expensiveLabel?.includes("13:00"));
+});
+
+test("a one percent wiggle is not a flip", () => {
+  const price = Array.from({ length: 56 }, (_, i) => 10000 * (1 + 0.01 * Math.sin((2 * Math.PI * i) / 4)));
+  const row = run(price, price.map(() => 100));
+  assert.equal(row.eligible, false);
+  assert.ok(["margin", "unstable", "no_cycle"].includes(row.reject));
+});
+
+test("bound items never rank", () => {
+  const price = Array.from({ length: 56 }, (_, i) => (i % 7 ? 1000 : 2000));
+  const qty = price.map(() => 100);
+  assert.equal(run(price, qty, 1).reject, "bop");
+  assert.equal(run(price, qty, 0, 12).reject, "quest");
+  assert.equal(run(price, qty, 4).reject, "quest");
+  assert.equal(run(price, qty, -1).reject, "unknown");
+});
+
+test("deposits and money", () => {
+  assert.equal(depositCopper(13, 20, 40, "8h"), 2 * Math.floor(13 * 20 * 0.2));
+  assert.equal(depositCopper(13, 20, 25, "8h"), Math.floor(13 * 20 * 0.2) + Math.floor(13 * 5 * 0.2));
+  assert.equal(depositCopper(0, 20, 40, "24h"), 2);
+  assert.equal(depositCopper(null, 20, 40, "8h"), null);
+  assert.equal(minListPrice(100, 0), Math.ceil(100 / 0.95));
+  assert.equal(netMargin(2000, 1000), 0.9);
+  assert.equal(fmtMoney(15013), "1g 50s 13c");
+  assert.equal(fmtMoney(-50), "-50c");
+  assert.equal(fmtMoney(748.5), "7s 48c");
+  assert.equal(pythonRound(749.5), 750);
+  assert.equal(pythonRound(0.625, 2), 0.62);
+});
+
+test("event window versus the days beside it", () => {
+  const ts = Array.from({ length: 40 }, (_, i) => 1_700_000_000 + i * 21600);
+  const qty = ts.map(() => 50);
+  const flat = measureItem(ts.map(() => 100), qty, ts, ts[10], ts[26]);
+  assert.equal(flat.status, "flat");
+  const spiked = ts.map((_, i) => (i >= 10 && i < 26 ? 200 : 100));
+  const hit = measureItem(spiked, qty, ts, ts[10], ts[26]);
+  assert.equal(hit.status, "spike");
+  assert.ok(hit.netMarginPct > 0.5);
+  const short = measureItem(spiked, qty, ts, ts[10], ts[12]);
+  assert.equal(short.status, "partial");
+  const falling = ts.map((_, i) => 200 + ((100 - 200) * i) / 39);
+  const trend = measureItem(falling, qty, ts, ts[10], ts[26]);
+  assert.notEqual(trend.status, "spike");
+  assert.equal(trend.status, "trend");
+});
+
+test("linen cloth from the Forever item tables", () => {
+  const dbc = "/tmp/goonberg/dbc";
+  try {
+    readFileSync(`${dbc}/ItemSparse.csv`);
+  } catch {
+    return;
+  }
+  const items = loadItems(`${dbc}/ItemSparse.csv`, `${dbc}/Item.csv`, `${dbc}/ItemSubClass.csv`);
+  const linen = items.get(2589)!;
+  assert.equal(linen.name, "Linen Cloth");
+  assert.equal(linen.vendorCopper, 13);
+  assert.equal(linen.className, "Trade Goods");
+  assert.equal(linen.stack, 20);
+  assert.equal(linen.bonding, 0);
+});
+
+test("pack choice uses the date", () => {
+  const chosen = pickPack([
+    { name: "notes.txt" },
+    { name: "GoonbergData-2026.12.09.zip" },
+    { name: "GoonbergData-2026.12.16.zip" },
+    { name: "GoonbergData-2026.11.30.zip" },
+  ]);
+  assert.equal(chosen.name, "GoonbergData-2026.12.16.zip");
+  assert.throws(() => pickPack([{ name: "GoonbergData.zip" }]), /no GoonbergData/);
+});
+
+test("suggestion lua quotes and skips a house that is not actionable", () => {
+  const text = renderSuggestions({
+    plays: [
+      {
+        actionable: true,
+        item_id: 1,
+        name: 'A "quote"',
+        buy_price: 10,
+        sell_price: 20,
+        market_key: "eu-pvp-horde",
+        market_label: "EU · PvP · Horde",
+        buy_window: "01:00–07:00",
+        sell_window: "13:00–19:00",
+        size: 1,
+        confidence: "low",
+        profit_after_deposit: 5,
+        deposit_duration: "8h",
+        do_not_list_below: 12,
+        text: "line\nnext",
+      },
+      {
+        actionable: false,
+        item_id: 2,
+        name: "Skip",
+        buy_price: 1,
+        sell_price: 2,
+        market_key: "us-pvp-horde",
+        market_label: "US · PvP · Horde",
+        buy_window: "Monday",
+        sell_window: "Tuesday",
+        size: 1,
+        confidence: "low",
+        text: "no",
+      },
+    ],
+    also_actionable: [],
+  }, { stock_up: [] }, "stamp");
+  assert.match(text, /name = "A \\"quote\\""/);
+  assert.match(text, /EU - PvP - Horde/);
+  assert.match(text, /01:00-07:00/);
+  assert.match(text, /line\\nnext/);
+  assert.equal(text.includes("Skip"), false);
+  assert.equal(text.includes(" · "), false);
+});
+
+test("committed suggestions match the dashboard json", () => {
+  const publicDir = new URL("../dashboard/public/data/", import.meta.url);
+  const playbook = JSON.parse(readFileSync(new URL("playbook.json", publicDir), "utf8"));
+  const seasonal = JSON.parse(readFileSync(new URL("seasonal.json", publicDir), "utf8"));
+  const meta = JSON.parse(readFileSync(new URL("meta.json", publicDir), "utf8"));
+  const text = renderSuggestions(playbook, seasonal, meta.coverage.snapshot_label);
+  assert.equal(readFileSync(ADDON_FILE, "utf8"), text);
+  assert.match(text, /id = 13468/);
+  assert.match(text, /buy = 141322/);
+  assert.match(text, /id = 11404/);
+});

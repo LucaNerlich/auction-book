@@ -1,0 +1,414 @@
+{
+  "events": [
+    {
+      "id": "darkmoon",
+      "name": "Darkmoon Faire",
+      "in_calendar": true,
+      "in_data": true,
+      "when": "Mon 7 Dec 2026 04:00 to Mon 14 Dec 2026 04:00, realm time (Mulgore). Next: Mon 4 Jan 2027 in Elwynn Forest.",
+      "note": "One faire week sits in the middle of this file, with a few days on either side. That is a single cycle against adjacent days, not a multi-year off-season. Onyxia, Barrow Deeps and Hyjal Summit also released on 9 Dec, so raid materials that moved this week are not cleanly the faire. Darkmoon decks are eight bind-on-equip cards turned in for bind-on-pickup trinkets; those card ids were not verified on this client, so decks are not in the stock-up list."
+    },
+    {
+      "id": "winter-veil",
+      "name": "Feast of Winter Veil",
+      "in_calendar": true,
+      "in_data": true,
+      "when": "Tue 15 Dec 2026 06:00 realm time through Sat 2 Jan 2027 06:00. Next year opens Wed 15 Dec 2027.",
+      "note": "The file ends the morning of 16 Dec, so Winter Veil is only its opening hours. A move on 15 Dec can be real and still be too short to trust. This is also Forever's first Winter Veil (the game launched 4 Nov 2026), and the treats quest is once per character in Classic, so next December may be quieter."
+    },
+    {
+      "id": "lunar",
+      "name": "Lunar Festival",
+      "in_calendar": true,
+      "in_data": false,
+      "when": "Tue 2 Feb 2027 10:00 to Tue 16 Feb 2027 10:00, realm time, in Moonglade.",
+      "note": "February is outside this file. December prices are an off-season quote only. No sell price is known."
+    },
+    {
+      "id": "love",
+      "name": "Love is in the Air",
+      "in_calendar": true,
+      "in_data": false,
+      "when": "Thu 11 Feb 2027 06:00 to Tue 16 Feb 2027 06:00, realm time.",
+      "note": "The Forever quest list is the Classic Dangerous Love chain. Cologne and perfume bottles drop while the event is on; they are not a pile you can farm in December. Love Tokens are bind on pickup."
+    },
+    {
+      "id": "noblegarden",
+      "name": "Noblegarden",
+      "in_calendar": true,
+      "in_data": false,
+      "when": "The client dates the next opening Mon 29 Mar 2027 10:00 realm time and does not record a length.",
+      "note": "It is an egg hunt on the starting zones. The client extract lists no repeatable reagent turn-in."
+    },
+    {
+      "id": "childrens-week",
+      "name": "Children's Week",
+      "in_calendar": false,
+      "in_data": false,
+      "when": "The client has dates for 2023–2025 only. Nothing is scheduled for 2026 or 2027.",
+      "note": "The Classic quests are orphan escorts, not a material sink. There is no 2027 date to buy toward."
+    },
+    {
+      "id": "midsummer",
+      "name": "Midsummer Fire Festival",
+      "in_calendar": true,
+      "in_data": false,
+      "when": "Mon 21 Jun 2027 04:00 to Mon 5 Jul 2027 04:00, realm time.",
+      "note": "The Forever quest list is the bonfire tour and the flame-stealing quests. No open-market reagent is required."
+    },
+    {
+      "id": "harvest",
+      "name": "Harvest Festival",
+      "in_calendar": true,
+      "in_data": false,
+      "when": "Sat 11 Sep 2027 10:00 to Sat 18 Sep 2027 10:00, realm time.",
+      "note": "Bounty of the Harvest (item 19697) is bind on pickup. The quest hands you the food. Nothing to warehouse."
+    },
+    {
+      "id": "hallows",
+      "name": "Hallow's End",
+      "in_calendar": true,
+      "in_data": false,
+      "when": "Mon 18 Oct 2027 04:00 to Tue 2 Nov 2027 04:00, realm time.",
+      "note": "Treats, pumpkin treats and the pine-needle quest item are bind on pickup or quest items. Innkeeper candy does not come from the auction house."
+    },
+    {
+      "id": "pilgrim",
+      "name": "Pilgrim's Bounty",
+      "in_calendar": false,
+      "in_data": false,
+      "when": "Not in the WoW Forever holiday table.",
+      "note": "This is a Wrath of the Lich King holiday. Forever's client does not schedule it. Do not stock spices or pies for it."
+    },
+    {
+      "id": "brewfest",
+      "name": "Brewfest",
+      "in_calendar": false,
+      "in_data": false,
+      "when": "Not in the WoW Forever holiday table.",
+      "note": "Brewfest is a Burning Crusade holiday. It is not on this client's calendar."
+    }
+  ],
+  "tracked": [
+    {
+      "id": 5134,
+      "event": "darkmoon",
+      "role": "turn-in",
+      "qty": 5,
+      "use": "5 Small Furry Paws per prize ticket (cats in the Barrens and Darkshore).",
+      "confound": false
+    },
+    {
+      "id": 11407,
+      "event": "darkmoon",
+      "role": "turn-in",
+      "qty": 5,
+      "use": "5 Torn Bear Pelts per prize ticket.",
+      "confound": false
+    },
+    {
+      "id": 4582,
+      "event": "darkmoon",
+      "role": "turn-in",
+      "qty": 5,
+      "use": "5 Soft Bushy Tails per prize ticket.",
+      "confound": false
+    },
+    {
+      "id": 5117,
+      "event": "darkmoon",
+      "role": "turn-in",
+      "qty": 5,
+      "use": "5 Vibrant Plumes per prize ticket.",
+      "confound": false
+    },
+    {
+      "id": 11404,
+      "event": "darkmoon",
+      "role": "turn-in",
+      "qty": 10,
+      "use": "10 Evil Bat Eyes per prize ticket (Eastern Plaguelands bats).",
+      "confound": false
+    },
+    {
+      "id": 19933,
+      "event": "darkmoon",
+      "role": "turn-in",
+      "qty": 10,
+      "use": "10 Glowing Scorpid Blood per prize ticket.",
+      "confound": false
+    },
+    {
+      "id": 3240,
+      "event": "darkmoon",
+      "role": "turn-in",
+      "qty": 10,
+      "use": "10 Coarse Weightstones per ticket (blacksmithing, Kerri Hicks tier 1).",
+      "confound": false
+    },
+    {
+      "id": 3486,
+      "event": "darkmoon",
+      "role": "turn-in",
+      "qty": 7,
+      "use": "7 Heavy Grinding Stones per ticket.",
+      "confound": false
+    },
+    {
+      "id": 3835,
+      "event": "darkmoon",
+      "role": "turn-in",
+      "qty": 3,
+      "use": "3 Green Iron Bracers per ticket.",
+      "confound": true
+    },
+    {
+      "id": 7945,
+      "event": "darkmoon",
+      "role": "turn-in",
+      "qty": 1,
+      "use": "1 Big Black Mace per ticket.",
+      "confound": true
+    },
+    {
+      "id": 12644,
+      "event": "darkmoon",
+      "role": "turn-in",
+      "qty": 8,
+      "use": "8 Dense Grinding Stones per ticket.",
+      "confound": false
+    },
+    {
+      "id": 4363,
+      "event": "darkmoon",
+      "role": "turn-in",
+      "qty": 5,
+      "use": "5 Copper Modulators per ticket (engineering).",
+      "confound": false
+    },
+    {
+      "id": 4375,
+      "event": "darkmoon",
+      "role": "turn-in",
+      "qty": 7,
+      "use": "7 Whirring Bronze Gizmos per ticket.",
+      "confound": false
+    },
+    {
+      "id": 9313,
+      "event": "darkmoon",
+      "role": "turn-in",
+      "qty": 36,
+      "use": "36 Green Fireworks per ticket. The schematic is a goblin vendor item.",
+      "confound": false
+    },
+    {
+      "id": 288337,
+      "event": "darkmoon",
+      "role": "turn-in",
+      "qty": 36,
+      "use": "Forever duplicate of Green Firework. Counted only if this id is the one the client lists.",
+      "confound": false
+    },
+    {
+      "id": 11590,
+      "event": "darkmoon",
+      "role": "turn-in",
+      "qty": 6,
+      "use": "6 Mechanical Repair Kits per ticket.",
+      "confound": true
+    },
+    {
+      "id": 15994,
+      "event": "darkmoon",
+      "role": "turn-in",
+      "qty": 6,
+      "use": "6 Thorium Widgets per ticket. Also a raid-crafting part, and the raid week overlaps this faire.",
+      "confound": true
+    },
+    {
+      "id": 2309,
+      "event": "darkmoon",
+      "role": "turn-in",
+      "qty": 3,
+      "use": "3 Embossed Leather Boots per ticket.",
+      "confound": false
+    },
+    {
+      "id": 2314,
+      "event": "darkmoon",
+      "role": "turn-in",
+      "qty": 3,
+      "use": "3 Toughened Leather Armor per ticket.",
+      "confound": false
+    },
+    {
+      "id": 5739,
+      "event": "darkmoon",
+      "role": "turn-in",
+      "qty": 3,
+      "use": "3 Barbaric Harnesses per ticket.",
+      "confound": false
+    },
+    {
+      "id": 8185,
+      "event": "darkmoon",
+      "role": "turn-in",
+      "qty": 1,
+      "use": "1 Turtle Scale Leggings per ticket.",
+      "confound": false
+    },
+    {
+      "id": 15564,
+      "event": "darkmoon",
+      "role": "turn-in",
+      "qty": 8,
+      "use": "8 Rugged Armor Kits per ticket.",
+      "confound": true
+    },
+    {
+      "id": 2836,
+      "event": "darkmoon",
+      "role": "reagent",
+      "qty": 10,
+      "use": "Coarse Stone feeds Coarse Weightstones.",
+      "confound": false
+    },
+    {
+      "id": 2838,
+      "event": "darkmoon",
+      "role": "reagent",
+      "qty": 21,
+      "use": "Heavy Stone feeds Heavy Grinding Stones (3 stone each, 7 per ticket).",
+      "confound": false
+    },
+    {
+      "id": 12365,
+      "event": "darkmoon",
+      "role": "reagent",
+      "qty": 32,
+      "use": "Dense Stone feeds Dense Grinding Stones (4 stone each, 8 per ticket).",
+      "confound": true
+    },
+    {
+      "id": 2840,
+      "event": "darkmoon",
+      "role": "reagent",
+      "qty": 5,
+      "use": "Copper Bar feeds Copper Modulators.",
+      "confound": false
+    },
+    {
+      "id": 2841,
+      "event": "darkmoon",
+      "role": "reagent",
+      "qty": 14,
+      "use": "Bronze Bar feeds Whirring Bronze Gizmos.",
+      "confound": false
+    },
+    {
+      "id": 12359,
+      "event": "darkmoon",
+      "role": "reagent",
+      "qty": 6,
+      "use": "Thorium Bar feeds Thorium Widgets and repair kits, and raiders are buying it the same week.",
+      "confound": true
+    },
+    {
+      "id": 8170,
+      "event": "darkmoon",
+      "role": "reagent",
+      "qty": 8,
+      "use": "Rugged Leather feeds Rugged Armor Kits. Raiders use it too.",
+      "confound": true
+    },
+    {
+      "id": 6889,
+      "event": "winter-veil",
+      "role": "reagent",
+      "qty": 5,
+      "use": "5 Small Eggs make the 5 Gingerbread Cookies for Treats for Greatfather Winter (1 egg + 1 Holiday Spices each). Spices are sold by the holiday vendor, not farmed early.",
+      "confound": false
+    },
+    {
+      "id": 8150,
+      "event": "winter-veil",
+      "role": "reagent",
+      "qty": 1,
+      "use": "1 Deeprock Salt, plus 5 gold, for The Hero of the Day (once per character, level 40).",
+      "confound": false
+    },
+    {
+      "id": 3819,
+      "event": "winter-veil",
+      "role": "reagent",
+      "qty": 2,
+      "use": "Wintersbite is the scarce herb in Elixir of Frost Power. The recipe drops from the Smokywood gift during the feast, so demand shows up after 15 Dec, not months before.",
+      "confound": false
+    },
+    {
+      "id": 3358,
+      "event": "winter-veil",
+      "role": "reagent",
+      "qty": 1,
+      "use": "Khadgar's Whisker is the other herb in Elixir of Frost Power. It is also an ordinary leveling herb, so a move is easy to misread.",
+      "confound": true
+    },
+    {
+      "id": 17194,
+      "event": "winter-veil",
+      "role": "event-only",
+      "qty": 5,
+      "use": "Holiday Spices are sold by the Winter Veil vendor. They are not on the auction house before the feast.",
+      "confound": false
+    },
+    {
+      "id": 1179,
+      "event": "winter-veil",
+      "role": "reagent",
+      "qty": 1,
+      "use": "1 Ice Cold Milk for the treats quest. Innkeepers sell it all year, so the auction house is a bad place to stock it.",
+      "confound": false
+    },
+    {
+      "id": 21557,
+      "event": "lunar",
+      "role": "reagent",
+      "qty": 8,
+      "use": "Small Red Rocket. Lunar Fireworks asks for fireworks; the small-rocket schematic is bind on pickup from the festival.",
+      "confound": false
+    },
+    {
+      "id": 4364,
+      "event": "lunar",
+      "role": "reagent",
+      "qty": 8,
+      "use": "Coarse Blasting Powder is the engineering input behind the small festival rockets.",
+      "confound": false
+    },
+    {
+      "id": 7912,
+      "event": "lunar",
+      "role": "reagent",
+      "qty": 1,
+      "use": "Solid Stone is named on the Forever Lunar Festival item list. It is also everyday stone for leveling blacksmiths.",
+      "confound": true
+    },
+    {
+      "id": 21833,
+      "event": "love",
+      "role": "event-only",
+      "qty": 1,
+      "use": "Cologne Bottle. A Dangerous Love drop while the event is running, not a December farm.",
+      "confound": false
+    },
+    {
+      "id": 21829,
+      "event": "love",
+      "role": "event-only",
+      "qty": 1,
+      "use": "Perfume Bottle. Same chain, opposite faction's drop. Not stockable off-season.",
+      "confound": false
+    }
+  ]
+}

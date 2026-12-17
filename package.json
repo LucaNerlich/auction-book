@@ -1,0 +1,13 @@
+{
+  "name": "wow-forever-auction-book",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --experimental-strip-types --test test/*.test.ts",
+    "update": "node --experimental-strip-types analysis/update.ts",
+    "build": "node --experimental-strip-types analysis/build.ts"
+  },
+  "dependencies": {
+    "hyparquet-writer": "^0.18.9"
+  }
+}
