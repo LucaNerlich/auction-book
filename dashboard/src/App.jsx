@@ -1,55 +1,31 @@
 import { useEffect, useState } from "react";
-import {
-  Content,
-  Heading,
-  InlineAlert,
-  Picker,
-  PickerItem,
-  ProgressCircle,
-  Provider,
-  Tab,
-  TabList,
-  TabPanel,
-  Tabs,
-} from "@react-spectrum/s2";
-import "@react-spectrum/s2/page.css";
-import { style } from "@react-spectrum/s2/style" with { type: "macro" };
 import { loadJson, loadMarket } from "./data.js";
+import { Alert, Loader, ThemeContext } from "./ui.jsx";
 import { Explorer, Flips, Overview, Playbook, RaidDemand, Seasonal } from "./views.jsx";
+import "./theme.css";
 
 const VIEWS = [
-  ["playbook", "Playbook"],
-  ["flips", "Top 10"],
-  ["seasonal", "Seasonal"],
-  ["raid", "Raid"],
-  ["overview", "Overview"],
-  ["explorer", "Explorer"],
+  ["playbook", "Playbook", "tips"],
+  ["flips", "Top 10", "score"],
+  ["seasonal", "Seasonal", "events"],
+  ["raid", "Raid", "crafts"],
+  ["overview", "Overview", "pulse"],
+  ["explorer", "Explorer", "items"],
 ];
 
-const page = style({
-  display: "flex",
-  flexDirection: "column",
-  gap: 16,
-  padding: 24,
-  minHeight: "100vh",
-  // Provider paints a dark/light surface but does not set text color. Without a
-  // theme token, Heading/Text inherit the browser default (near-black) and go
-  // unreadable on the dark header/page.
-  color: "body",
-});
-const bar = style({
-  display: "flex",
-  flexWrap: "wrap",
-  gap: 16,
-  alignItems: "end",
-  justifyContent: "space-between",
-});
 /** EU PvE (Normal) Alliance — always the default house. */
 const DEFAULT_MARKET = "eu-normal-alliance";
 
 function readView() {
   const name = (location.hash.replace("#/", "") || "playbook").split("?")[0];
   return VIEWS.some(([id]) => id === name) ? name : "playbook";
+}
+
+function readTheme() {
+  const stored = localStorage.getItem("auctionbook-theme");
+  if (stored === "light" || stored === "dark") return stored;
+  // Desk defaults dark; light remains a first-class toggle.
+  return "dark";
 }
 
 export default function App() {
@@ -60,6 +36,12 @@ export default function App() {
   const [bundle, setBundle] = useState(null);
   const [marketError, setMarketError] = useState(null);
   const [scan, setScan] = useState(null);
+  const [theme, setTheme] = useState(readTheme);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem("auctionbook-theme", theme);
+  }, [theme]);
 
   useEffect(() => {
     let cancel = false;
@@ -73,13 +55,11 @@ export default function App() {
       if (cancel) return;
       const ranked = [...meta.markets].sort((a, b) => b.listed_gold_last - a.listed_gold_last);
       setBook({ meta, playbook, seasonal, top10, raid, markets: ranked });
-      // Keep EU PvE Alliance unless that key is missing from the book.
       const hasDefault = meta.markets.some((item) => item.key === DEFAULT_MARKET);
       setMarket(hasDefault ? DEFAULT_MARKET : ranked[0]?.key || DEFAULT_MARKET);
     }).catch((err) => {
       if (!cancel) setError(err.message);
     });
-    // Optional local addon browse (npm run import-scan). Missing file is fine.
     loadJson("./data/scan.json").then((next) => {
       if (!cancel) setScan(next);
     }).catch(() => {
@@ -115,56 +95,92 @@ export default function App() {
   };
 
   return (
-    <Provider colorScheme="dark" background="base" locale="en-US">
-      <div className={page}>
-        {error ? (
-          <InlineAlert variant="negative">
-            <Heading>Could not read the book</Heading>
-            <Content>{error}</Content>
-          </InlineAlert>
-        ) : null}
-        {!book && !error ? <ProgressCircle aria-label="Loading" isIndeterminate /> : null}
-        {book ? (
-          <>
-            <div className={bar}>
-              <Heading level={2}>AuctionBook</Heading>
-              <Picker
-                label="House"
-                items={book.markets.map((item) => ({ id: item.key, name: item.label }))}
-                selectedKey={market}
-                onSelectionChange={(key) => setMarket(String(key))}
+    <ThemeContext.Provider value={theme}>
+    <div className="shell" data-theme={theme}>
+      <div className="layout">
+        <aside className="rail" aria-label="AuctionBook navigation">
+          <div className="brand">
+            <span className="brand-mark">Auction<span>Book</span></span>
+            <p className="brand-sub">Flip desk</p>
+          </div>
+
+          <div className="rail-block">
+            <label className="rail-label" htmlFor="house">House</label>
+            <select
+              id="house"
+              className="house-select"
+              value={market}
+              onChange={(event) => setMarket(event.target.value)}
+              disabled={!book}
+            >
+              {(book?.markets || [{ key: DEFAULT_MARKET, label: "EU · Normal · Alliance" }]).map((item) => (
+                <option key={item.key} value={item.key}>{item.label}</option>
+              ))}
+            </select>
+          </div>
+
+          <nav className="nav" aria-label="Views">
+            {VIEWS.map(([id, label, hint]) => (
+              <button
+                key={id}
+                type="button"
+                className="nav-btn"
+                aria-current={view === id ? "page" : undefined}
+                onClick={() => choose(id)}
               >
-                {(item) => <PickerItem>{item.name}</PickerItem>}
-              </Picker>
-            </div>
-            <Tabs aria-label="Auction book" selectedKey={view} onSelectionChange={choose} density="compact">
-              <TabList aria-label="Views">
-                {VIEWS.map(([id, label]) => <Tab key={id} id={id}>{label}</Tab>)}
-              </TabList>
-              <TabPanel id="playbook">
-                <Playbook book={book.playbook} market={market} scan={scan} />
-              </TabPanel>
-              <TabPanel id="flips">
-                <Flips rows={book.top10} market={market} />
-              </TabPanel>
-              <TabPanel id="seasonal">
+                {label}
+                <small>{hint}</small>
+              </button>
+            ))}
+          </nav>
+
+          <div className="rail-foot">
+            <button
+              type="button"
+              className="theme-toggle"
+              onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
+            >
+              {theme === "dark" ? "Light desk" : "Dark desk"}
+            </button>
+          </div>
+        </aside>
+
+        <main className="main">
+          {error ? (
+            <Alert tone="bad" title="Could not read the book">{error}</Alert>
+          ) : null}
+          {!book && !error ? <Loader label="Opening the book…" /> : null}
+          {book ? (
+            <>
+              {view === "playbook" ? <Playbook book={book.playbook} market={market} scan={scan} /> : null}
+              {view === "flips" ? <Flips rows={book.top10} market={market} /> : null}
+              {view === "seasonal" ? (
                 <Seasonal report={book.seasonal} coverage={book.meta.coverage} market={market} />
-              </TabPanel>
-              <TabPanel id="raid">
-                <RaidDemand report={book.raid} market={market} scan={scan} />
-              </TabPanel>
-              <TabPanel id="overview">
-                {marketError ? <InlineAlert variant="negative"><Heading>House</Heading><Content>{marketError}</Content></InlineAlert> : null}
-                {bundle ? <Overview summary={bundle.summary} coverage={book.meta.coverage} /> : marketError ? null : <ProgressCircle aria-label="Loading house" isIndeterminate />}
-              </TabPanel>
-              <TabPanel id="explorer">
-                {marketError ? <InlineAlert variant="negative"><Heading>House</Heading><Content>{marketError}</Content></InlineAlert> : null}
-                {bundle ? <Explorer bundle={bundle} /> : marketError ? null : <ProgressCircle aria-label="Loading house" isIndeterminate />}
-              </TabPanel>
-            </Tabs>
-          </>
-        ) : null}
+              ) : null}
+              {view === "raid" ? <RaidDemand report={book.raid} market={market} scan={scan} /> : null}
+              {view === "overview" ? (
+                marketError ? (
+                  <Alert tone="bad" title="House">{marketError}</Alert>
+                ) : bundle ? (
+                  <Overview summary={bundle.summary} coverage={book.meta.coverage} />
+                ) : (
+                  <Loader label="Loading house…" />
+                )
+              ) : null}
+              {view === "explorer" ? (
+                marketError ? (
+                  <Alert tone="bad" title="House">{marketError}</Alert>
+                ) : bundle ? (
+                  <Explorer bundle={bundle} />
+                ) : (
+                  <Loader label="Loading house…" />
+                )
+              ) : null}
+            </>
+          ) : null}
+        </main>
       </div>
-    </Provider>
+    </div>
+    </ThemeContext.Provider>
   );
 }
