@@ -367,6 +367,105 @@ export function Overview({ summary, coverage }) {
   );
 }
 
+const PLAY_KIND_ORDER = ["craft", "bundle", "scarcity", "timing", "trap"];
+
+function playVerbClass(verb) {
+  if (verb === "skip") return "skip";
+  if (verb === "hold" || verb === "wait") return "wait";
+  if (verb === "craft" || verb === "flip") return "buy";
+  return "buy";
+}
+
+function playVerbLabel(play) {
+  if (play.verb === "craft") return "Craft";
+  if (play.verb === "flip") return "Flip";
+  if (play.verb === "hold") return "Hold";
+  if (play.verb === "skip") return "Skip";
+  return "Buy";
+}
+
+export function MoneyPlays({ report, market }) {
+  const rows = (report?.plays || []).filter((play) => play.market_key === market);
+  const byKind = PLAY_KIND_ORDER.map((kind) => ({
+    kind,
+    plays: rows.filter((play) => play.kind === kind),
+  })).filter((group) => group.plays.length);
+  const labels = {
+    craft: "Craft transform",
+    bundle: "Bundled demand",
+    scarcity: "Scarcity window",
+    timing: "Sleep vs flip",
+    trap: "Oversupply traps",
+  };
+  const ledes = {
+    craft: "Buy reagents on the AH, craft, list the finished consumable.",
+    bundle: "One thin shared mat unlocks several crafts. Spend it on the best edge first.",
+    scarcity: "Raid reagents whose book looks thin versus craft demand.",
+    timing: "Same cycle windows as the Playbook, sized by listing depth.",
+    trap: "Recent listings look flooded and already crushed. Do not buy the fake discount.",
+  };
+  return (
+    <div className="view">
+      <header className="view-head">
+        <h1 className="view-title">Plays</h1>
+        <p className="view-lede">
+          Creative gold routes for this house: craft transforms, scarcity, timing, and traps to skip.
+        </p>
+      </header>
+      {byKind.length === 0 ? (
+        <p className="empty">No creative plays for this house in the current book.</p>
+      ) : (
+        byKind.map((group) => (
+          <section className="section" key={group.kind}>
+            <h2 className="section-title">{labels[group.kind] || group.kind}</h2>
+            <p className="view-lede">{ledes[group.kind]}</p>
+            <div className="stack">
+              {group.plays.map((play) => (
+                <article className="action" key={`${play.kind}-${play.item_id}-${play.rank}`}>
+                  <div className={`action-verb ${playVerbClass(play.verb)}`}>{playVerbLabel(play)}</div>
+                  <div className="action-body">
+                    <h3 className="action-title">
+                      <span className="action-name">{play.title || play.name}</span>
+                      <Pill tone={confidenceTone(play.confidence)}>{play.confidence}</Pill>
+                      <Pill tone={play.actionable ? "ok" : "bad"}>{play.actionable ? "do this" : "skip"}</Pill>
+                    </h3>
+                    <p className="action-line">{play.action}</p>
+                    <p className="action-meta">{play.why}</p>
+                    <Metrics pairs={[
+                      ...(play.buy_price != null ? [["Buy ≤", money(play.buy_price)]] : []),
+                      ...(play.sell_price != null ? [["List at", money(play.sell_price)]] : []),
+                      ...(play.profit != null ? [["Edge", money(play.profit)]] : []),
+                      ...(play.capital != null ? [["Capital", money(play.capital)]] : []),
+                      ...(play.lot != null ? [["Lot", play.lot]] : []),
+                      ...(play.median_qty != null ? [["Listed qty", Math.round(play.median_qty)]] : []),
+                      ...(play.recent_qty != null ? [["Recent qty", Math.round(play.recent_qty)]] : []),
+                      ...(play.timing ? [["Timing", play.timing === "flip_tonight" ? "flip tonight" : "sleep on it"]] : []),
+                      ...(play.feeds?.length ? [["Feeds", play.feeds.length]] : []),
+                    ]} />
+                    {play.reagents?.length ? (
+                      <p className="action-meta">
+                        Mats: {play.reagents.map((mat) => `${mat.qty}× ${mat.name}`).join(", ")}
+                      </p>
+                    ) : null}
+                    {play.feeds?.length ? (
+                      <p className="action-meta">Crafts: {play.feeds.join(", ")}</p>
+                    ) : null}
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        ))
+      )}
+      {report?.caveat ? (
+        <Details summary="Caveats">
+          <span>{report.caveat}</span>
+        </Details>
+      ) : null}
+    </div>
+  );
+}
+
 export function RaidDemand({ report, market, scan }) {
   const ingredients = report.ingredients.filter((row) => row.market_key === market);
   const thin = ingredients.filter((row) => row.signal === "thin_vs_demand");

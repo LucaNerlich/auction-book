@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { loadJson, loadMarket } from "./data.js";
 import { Alert, Loader, ThemeContext } from "./ui.jsx";
-import { Explorer, Flips, Overview, Playbook, RaidDemand, Seasonal } from "./views.jsx";
+import { Explorer, Flips, MoneyPlays, Overview, Playbook, RaidDemand, Seasonal } from "./views.jsx";
 import "./theme.css";
 
 const VIEWS = [
   ["playbook", "Playbook", "tips"],
+  ["plays", "Plays", "creative"],
   ["flips", "Top 10", "score"],
   ["seasonal", "Seasonal", "events"],
   ["raid", "Raid", "crafts"],
@@ -51,10 +52,11 @@ export default function App() {
       loadJson("./data/seasonal.json"),
       loadJson("./data/top10.json"),
       loadJson("./data/raid_demand.json"),
-    ]).then(([meta, playbook, seasonal, top10, raid]) => {
+      loadJson("./data/plays.json"),
+    ]).then(([meta, playbook, seasonal, top10, raid, plays]) => {
       if (cancel) return;
       const ranked = [...meta.markets].sort((a, b) => b.listed_gold_last - a.listed_gold_last);
-      setBook({ meta, playbook, seasonal, top10, raid, markets: ranked });
+      setBook({ meta, playbook, seasonal, top10, raid, plays, markets: ranked });
       const hasDefault = meta.markets.some((item) => item.key === DEFAULT_MARKET);
       setMarket(hasDefault ? DEFAULT_MARKET : ranked[0]?.key || DEFAULT_MARKET);
     }).catch((err) => {
@@ -156,6 +158,7 @@ export default function App() {
           {book ? (
             <>
               {view === "playbook" ? <Playbook book={book.playbook} market={market} scan={scan} /> : null}
+              {view === "plays" ? <MoneyPlays report={book.plays} market={market} /> : null}
               {view === "flips" ? <Flips rows={book.top10} market={market} scan={scan} /> : null}
               {view === "seasonal" ? (
                 <Seasonal report={book.seasonal} coverage={book.meta.coverage} market={market} />

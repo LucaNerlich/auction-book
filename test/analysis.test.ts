@@ -18,6 +18,12 @@ import {
   DEFAULT_RAID_MARKET,
   RAID_CRAFTS,
 } from "../analysis/raid.ts";
+import {
+  buildMoneyPlays,
+  craftTransformPlays,
+  recentFromSeries,
+  trapPlays,
+} from "../analysis/plays.ts";
 
 const SAMPLE = `
 GoonbergPack = {
@@ -220,11 +226,14 @@ test("committed suggestions match the dashboard json", () => {
   const playbook = JSON.parse(readFileSync(new URL("playbook.json", publicDir), "utf8"));
   const seasonal = JSON.parse(readFileSync(new URL("seasonal.json", publicDir), "utf8"));
   const meta = JSON.parse(readFileSync(new URL("meta.json", publicDir), "utf8"));
-  const text = renderSuggestions(playbook, seasonal, meta.coverage.snapshot_label);
+  const moneyPlays = JSON.parse(readFileSync(new URL("plays.json", publicDir), "utf8"));
+  const text = renderSuggestions(playbook, seasonal, meta.coverage.snapshot_label, moneyPlays);
   assert.equal(readFileSync(ADDON_FILE, "utf8"), text);
   assert.match(text, /id = 13468/);
   assert.match(text, /buy = 141828/);
   assert.match(text, /id = 11404/);
+  assert.match(text, /kind = "craft"/);
+  assert.match(text, /kind = "trap"/);
 });
 
 test("raid craft catalog aggregates Forever flask reagents", () => {
@@ -372,4 +381,170 @@ AuctionBookDB = {
   });
   assert.equal(buy.verdict, "buy");
   assert.match(buy.text, /buy candidate/);
+});
+
+test("craft transform clears cut and deposit on a cheap-mat flask", () => {
+  const names = new Map([
+    [13512, "Flask of Supreme Power"],
+    [13463, "Dreamfoil"],
+    [13465, "Mountain Silversage"],
+    [13468, "Black Lotus"],
+    [8925, "Crystal Vial"],
+  ]);
+  const recipes = [
+    {
+      spell_id: 17637,
+      item_id: 13512,
+      name: "Flask of Supreme Power",
+      craft_qty: 1,
+      profession: "Alchemy",
+      tier: "raid",
+      reagents: [
+        { item_id: 13463, qty: 30 },
+        { item_id: 13465, qty: 10 },
+        { item_id: 13468, qty: 1 },
+        { item_id: 8925, qty: 1 },
+      ],
+    },
+  ];
+  const market = {
+    key: "eu-normal-alliance",
+    label: "EU - Normal - Alliance",
+    items: [
+      { id: 13463, name: "Dreamfoil", median_price: 1000, median_qty: 5000, stack: 20, vendor: 100 },
+      { id: 13465, name: "Mountain Silversage", median_price: 2000, median_qty: 4000, stack: 20, vendor: 100 },
+      { id: 13468, name: "Black Lotus", median_price: 50000, median_qty: 200, stack: 20, vendor: 1000 },
+      { id: 8925, name: "Crystal Vial", median_price: 500, median_qty: 8000, stack: 20, vendor: 125 },
+      {
+        id: 13512,
+        name: "Flask of Supreme Power",
+        median_price: 400000,
+        median_qty: 40,
+        stack: 5,
+        vendor: 5000,
+        sell_now: 400000,
+      },
+    ],
+  };
+  const crafts = craftTransformPlays(market, recipes, names);
+  assert.ok(crafts.length >= 1);
+  assert.equal(crafts[0].kind, "craft");
+  assert.equal(crafts[0].verb, "craft");
+  assert.ok(crafts[0].profit! > 0);
+  assert.match(crafts[0].action, /CRAFT/);
+  assert.equal(crafts[0].action.includes("—"), false);
+});
+
+test("oversupply trap flags flooded recent book", () => {
+  const series = {
+    t0: 0,
+    step: 21600,
+    p: [10000, 10000, 10000, 10000, 2000, 2000, 2000, 2000],
+    q: [100, 100, 100, 100, 400, 400, 400, 400],
+  };
+  const recent = recentFromSeries(series);
+  assert.ok(recent);
+  assert.ok(recent!.qty > 175);
+  assert.ok(recent!.price < 8800);
+  const traps = trapPlays(
+    {
+      key: "eu-normal-alliance",
+      label: "EU - Normal - Alliance",
+      items: [{ id: 1, name: "Flooded Herb", median_price: 10000, median_qty: 100 }],
+      series: { "1": series },
+    },
+    new Map([[1, "Flooded Herb"]]),
+  );
+  assert.equal(traps.length, 1);
+  assert.equal(traps[0].verb, "skip");
+  assert.equal(traps[0].actionable, false);
+  assert.match(traps[0].action, /SKIP/);
+});
+
+test("money plays report covers five kinds on a toy house", () => {
+  const names = new Map([
+    [100, "Shared Mat"],
+    [200, "Flask A"],
+    [201, "Flask B"],
+    [300, "Thin Flip"],
+    [301, "Crowded Flip"],
+  ]);
+  const recipes = [
+    {
+      spell_id: 1,
+      item_id: 200,
+      name: "Flask A",
+      craft_qty: 1,
+      profession: "Alchemy",
+      tier: "raid",
+      reagents: [{ item_id: 100, qty: 5 }],
+    },
+    {
+      spell_id: 2,
+      item_id: 201,
+      name: "Flask B",
+      craft_qty: 1,
+      profession: "Alchemy",
+      tier: "raid",
+      reagents: [{ item_id: 100, qty: 5 }],
+    },
+  ];
+  const report = buildMoneyPlays(
+    [
+      {
+        key: "eu-normal-alliance",
+        label: "EU - Normal - Alliance",
+        items: [
+          { id: 100, name: "Shared Mat", median_price: 1000, median_qty: 50, stack: 20, vendor: 10 },
+          { id: 200, name: "Flask A", median_price: 50000, median_qty: 30, stack: 5, vendor: 100, sell_now: 50000 },
+          { id: 201, name: "Flask B", median_price: 40000, median_qty: 30, stack: 5, vendor: 100, sell_now: 40000 },
+          {
+            id: 300,
+            name: "Thin Flip",
+            eligible: true,
+            cycle: "daily",
+            cheap: "07:00-13:00",
+            expensive: "19:00-01:00",
+            buy_now: 10000,
+            sell_now: 15000,
+            median_qty: 40,
+            stack: 1,
+            vendor: 0,
+            score: 5,
+          },
+          {
+            id: 301,
+            name: "Crowded Flip",
+            eligible: true,
+            cycle: "daily",
+            cheap: "07:00-13:00",
+            expensive: "19:00-01:00",
+            buy_now: 1000,
+            sell_now: 1500,
+            median_qty: 6000,
+            stack: 20,
+            vendor: 1,
+            score: 5,
+          },
+        ],
+        series: {
+          "100": {
+            t0: 0,
+            step: 21600,
+            p: [5000, 5000, 5000, 5000, 1000, 1000, 1000, 1000],
+            q: [40, 40, 40, 40, 200, 200, 200, 200],
+          },
+        },
+      },
+    ],
+    names,
+    { recipes },
+  );
+  assert.ok(report.counts.craft >= 1);
+  assert.ok(report.counts.scarcity >= 1);
+  assert.ok(report.counts.timing >= 1);
+  assert.ok(report.counts.bundle >= 1);
+  assert.ok(report.plays.some((play) => play.timing === "flip_tonight"));
+  assert.ok(report.plays.some((play) => play.timing === "sleep_on_it"));
+  assert.equal(report.default_market, "eu-normal-alliance");
 });
