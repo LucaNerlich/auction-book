@@ -69,6 +69,8 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
   const downloadOnly = argv.includes("--download-only");
   const asset = pickPack((await fetchJson(RELEASE_URL)).assets || []);
   const name = asset.name;
+  // Refresh Forever item tables when missing, or always on --download-only.
+  await ensureItemTables(DBC, process.env.WAGO_BUILD || WAGO_BUILD, downloadOnly);
   if (!force && !downloadOnly && readStamp() === name) {
     console.log(`already on ${name}`);
     return 0;
@@ -78,7 +80,6 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
   if (!asset.browser_download_url) throw new Error(`${name} has no download url`);
   await download(asset.browser_download_url, zipPath);
   unpack(zipPath, path.join(RAW, "unpacked"));
-  await ensureItemTables(DBC, process.env.WAGO_BUILD || WAGO_BUILD, downloadOnly);
   if (downloadOnly) {
     console.log(`downloaded ${name}`);
     return 0;

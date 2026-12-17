@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { formatLocal, localClock, TZ_NAME, WEEKDAYS } from "./clock.ts";
 import { analyzeSeries } from "./cycles.ts";
@@ -389,6 +389,14 @@ function discoverPacks(raw: string): string[] {
 }
 
 export async function build(raw: string, dbc: string, processed: string, publicDir: string) {
+  for (const table of ["ItemSparse.csv", "Item.csv", "ItemSubClass.csv"]) {
+    const dest = path.join(dbc, table);
+    if (!existsSync(dest)) {
+      throw new Error(
+        `missing ${dest}; run \`bash scripts/download_sources.sh\` or \`npm run update\` to fetch the Forever item tables`,
+      );
+    }
+  }
   const items = loadItems(path.join(dbc, "ItemSparse.csv"), path.join(dbc, "Item.csv"), path.join(dbc, "ItemSubClass.csv"));
   const linen = items.get(2589);
   if (!linen || linen.name !== "Linen Cloth" || linen.vendorCopper !== 13 || linen.className !== "Trade Goods") {
