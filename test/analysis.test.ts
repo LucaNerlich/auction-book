@@ -11,6 +11,13 @@ import { measureItem } from "../analysis/seasonal.ts";
 import { ADDON_FILE, renderSuggestions } from "../analysis/suggestions.ts";
 import { DEFAULT_UPDATE_MARKETS, pickPack, resolveUpdateMarkets } from "../analysis/update.ts";
 import { parseAuctionBookSavedVariables, scanAdvice } from "../analysis/scan.ts";
+import {
+  aggregateReagentDemand,
+  buildRaidDemand,
+  classifyRaidIngredient,
+  DEFAULT_RAID_MARKET,
+  RAID_CRAFTS,
+} from "../analysis/raid.ts";
 
 const SAMPLE = `
 GoonbergPack = {
@@ -218,6 +225,117 @@ test("committed suggestions match the dashboard json", () => {
   assert.match(text, /id = 13468/);
   assert.match(text, /buy = 141828/);
   assert.match(text, /id = 11404/);
+});
+
+test("raid craft catalog aggregates Forever flask reagents", () => {
+  assert.equal(DEFAULT_RAID_MARKET, "eu-normal-alliance");
+  assert.ok(RAID_CRAFTS.recipes.length >= 20);
+  const supreme = RAID_CRAFTS.recipes.find((row) => row.name === "Flask of Supreme Power");
+  assert.ok(supreme);
+  assert.deepEqual(
+    supreme.reagents.map((row) => [row.item_id, row.qty]),
+    [
+      [13463, 30],
+      [13465, 10],
+      [13468, 1],
+      [8925, 1],
+    ],
+  );
+  const natural = RAID_CRAFTS.recipes.find((row) => row.name === "Flask of Natural Aggression");
+  assert.ok(natural);
+  assert.ok(natural.reagents.some((row) => row.item_id === 248822)); // Death Lotus
+  const demand = aggregateReagentDemand();
+  assert.ok((demand.get(13468)?.feeds.length || 0) >= 5); // Black Lotus
+  assert.ok((demand.get(248822)?.feeds.length || 0) >= 4); // Death Lotus
+  const thin = classifyRaidIngredient({
+    recipe_count: 5,
+    demand_units: 5,
+    median_qty: 180,
+    eligible: true,
+    cycle: "weekly",
+  });
+  assert.equal(thin.signal, "thin_vs_demand");
+  const cycle = classifyRaidIngredient({
+    recipe_count: 2,
+    demand_units: 30,
+    median_qty: 5000,
+    eligible: true,
+    cycle: "daily",
+  });
+  assert.equal(cycle.signal, "cycle_ok");
+  const names = new Map([
+    [13468, "Black Lotus"],
+    [8925, "Crystal Vial"],
+    [13463, "Dreamfoil"],
+    [13465, "Mountain Silversage"],
+  ]);
+  const report = buildRaidDemand(
+    [
+      {
+        key: "eu-normal-alliance",
+        label: "EU · Normal · Alliance",
+        items: [
+          { id: 13468, name: "Black Lotus", median_price: 140000, median_qty: 600, eligible: false, reject: "unstable", cycle: "weekly" },
+          {
+            id: 18256,
+            name: "Imbued Vial",
+            median_price: 5500,
+            median_qty: 180,
+            eligible: true,
+            cycle: "weekly",
+            cheap: "Saturday",
+            expensive: "Tuesday",
+            net_margin_pct: 0.1,
+            buy_now: 5000,
+            sell_now: 6000,
+            stack: 20,
+            vendor: 100,
+            cheap_qty: 180,
+            removal_p25: 20,
+            reliability: 0.5,
+            lag_corr: 0.4,
+            spearman: 0.7,
+            score: 2,
+          },
+          {
+            id: 13512,
+            name: "Flask of Supreme Power",
+            median_price: 350000,
+            median_qty: 40,
+            eligible: true,
+            cycle: "weekly",
+            cheap: "Saturday",
+            expensive: "Tuesday",
+            buy_now: 330000,
+            sell_now: 400000,
+            stack: 5,
+            vendor: 5000,
+            cheap_qty: 40,
+            removal_p25: 5,
+            reliability: 0.5,
+            lag_corr: 0.4,
+            spearman: 0.7,
+            score: 10,
+          },
+        ],
+      },
+    ],
+    names,
+  );
+  assert.equal(report.default_market, "eu-normal-alliance");
+  const vial = report.ingredients.find((row) => row.item_id === 18256);
+  assert.equal(vial?.signal, "thin_vs_demand");
+  assert.ok(vial?.feeds.some((name) => name.includes("Natural")));
+  assert.ok(report.suggestions.length >= 2);
+  const ingredientTip = report.suggestions.find((row) => row.role === "ingredient" && row.play.item_id === 18256);
+  assert.ok(ingredientTip);
+  assert.equal(ingredientTip.play.buy_price, 5000);
+  assert.equal(ingredientTip.play.sell_price, 6000);
+  assert.match(ingredientTip.play.text, /Buy Imbued Vial/);
+  assert.match(ingredientTip.play.text, /Saturday/);
+  const craftTip = report.suggestions.find((row) => row.role === "craft" && row.play.item_id === 13512);
+  assert.ok(craftTip);
+  assert.ok(report.actionable_count >= 1);
 });
 
 test("parse AuctionBook SavedVariables blob", () => {

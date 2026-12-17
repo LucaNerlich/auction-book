@@ -1,0 +1,572 @@
+{
+  "source": "wago.tools SpellReagents / SpellEffect / SkillLineAbility / SpellName",
+  "build": "1.60.1.71427",
+  "profession": "Alchemy",
+  "note": "Curated high-level and raid consumable crafts from the Forever extract. Not a full profession dump. Major/Superior Healing Potion crafts were not on the Alchemy skill line in this build.",
+  "recipes": [
+    {
+      "spell_id": 17638,
+      "item_id": 13513,
+      "name": "Flask of Chromatic Resistance",
+      "craft_qty": 1,
+      "profession": "Alchemy",
+      "tier": "raid",
+      "reagents": [
+        {
+          "item_id": 13467,
+          "qty": 30
+        },
+        {
+          "item_id": 13465,
+          "qty": 10
+        },
+        {
+          "item_id": 13468,
+          "qty": 1
+        },
+        {
+          "item_id": 8925,
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "spell_id": 17636,
+      "item_id": 13511,
+      "name": "Flask of Distilled Wisdom",
+      "craft_qty": 1,
+      "profession": "Alchemy",
+      "tier": "raid",
+      "reagents": [
+        {
+          "item_id": 13463,
+          "qty": 30
+        },
+        {
+          "item_id": 13467,
+          "qty": 10
+        },
+        {
+          "item_id": 13468,
+          "qty": 1
+        },
+        {
+          "item_id": 8925,
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "spell_id": 1293559,
+      "item_id": 274273,
+      "name": "Flask of Natural Accuracy",
+      "craft_qty": 1,
+      "profession": "Alchemy",
+      "tier": "raid",
+      "reagents": [
+        {
+          "item_id": 248822,
+          "qty": 1
+        },
+        {
+          "item_id": 248821,
+          "qty": 12
+        },
+        {
+          "item_id": 13464,
+          "qty": 9
+        },
+        {
+          "item_id": 18256,
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "spell_id": 1293560,
+      "item_id": 274274,
+      "name": "Flask of Natural Aggression",
+      "craft_qty": 1,
+      "profession": "Alchemy",
+      "tier": "raid",
+      "reagents": [
+        {
+          "item_id": 248822,
+          "qty": 1
+        },
+        {
+          "item_id": 248821,
+          "qty": 18
+        },
+        {
+          "item_id": 13465,
+          "qty": 6
+        },
+        {
+          "item_id": 18256,
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "spell_id": 1293561,
+      "item_id": 274275,
+      "name": "Flask of Natural Precision",
+      "craft_qty": 1,
+      "profession": "Alchemy",
+      "tier": "raid",
+      "reagents": [
+        {
+          "item_id": 248822,
+          "qty": 1
+        },
+        {
+          "item_id": 248823,
+          "qty": 12
+        },
+        {
+          "item_id": 13463,
+          "qty": 9
+        },
+        {
+          "item_id": 18256,
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "spell_id": 1293562,
+      "item_id": 274276,
+      "name": "Flask of Natural Swiftness",
+      "craft_qty": 1,
+      "profession": "Alchemy",
+      "tier": "raid",
+      "reagents": [
+        {
+          "item_id": 248822,
+          "qty": 1
+        },
+        {
+          "item_id": 248823,
+          "qty": 18
+        },
+        {
+          "item_id": 13467,
+          "qty": 6
+        },
+        {
+          "item_id": 18256,
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "spell_id": 17634,
+      "item_id": 13506,
+      "name": "Flask of Petrification",
+      "craft_qty": 1,
+      "profession": "Alchemy",
+      "tier": "raid",
+      "reagents": [
+        {
+          "item_id": 13423,
+          "qty": 30
+        },
+        {
+          "item_id": 13465,
+          "qty": 10
+        },
+        {
+          "item_id": 13468,
+          "qty": 1
+        },
+        {
+          "item_id": 8925,
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "spell_id": 17637,
+      "item_id": 13512,
+      "name": "Flask of Supreme Power",
+      "craft_qty": 1,
+      "profession": "Alchemy",
+      "tier": "raid",
+      "reagents": [
+        {
+          "item_id": 13463,
+          "qty": 30
+        },
+        {
+          "item_id": 13465,
+          "qty": 10
+        },
+        {
+          "item_id": 13468,
+          "qty": 1
+        },
+        {
+          "item_id": 8925,
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "spell_id": 17635,
+      "item_id": 13510,
+      "name": "Flask of the Titans",
+      "craft_qty": 1,
+      "profession": "Alchemy",
+      "tier": "raid",
+      "reagents": [
+        {
+          "item_id": 8846,
+          "qty": 30
+        },
+        {
+          "item_id": 13423,
+          "qty": 10
+        },
+        {
+          "item_id": 13468,
+          "qty": 1
+        },
+        {
+          "item_id": 8925,
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "spell_id": 6624,
+      "item_id": 5634,
+      "name": "Free Action Potion",
+      "craft_qty": 1,
+      "profession": "Alchemy",
+      "tier": "high",
+      "reagents": [
+        {
+          "item_id": 6370,
+          "qty": 2
+        },
+        {
+          "item_id": 3820,
+          "qty": 1
+        },
+        {
+          "item_id": 3372,
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "spell_id": 11466,
+      "item_id": 9088,
+      "name": "Gift of Arthas",
+      "craft_qty": 1,
+      "profession": "Alchemy",
+      "tier": "high",
+      "reagents": [
+        {
+          "item_id": 8836,
+          "qty": 1
+        },
+        {
+          "item_id": 8839,
+          "qty": 1
+        },
+        {
+          "item_id": 8925,
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "spell_id": 17577,
+      "item_id": 13461,
+      "name": "Greater Arcane Protection Potion",
+      "craft_qty": 1,
+      "profession": "Alchemy",
+      "tier": "raid",
+      "reagents": [
+        {
+          "item_id": 11176,
+          "qty": 1
+        },
+        {
+          "item_id": 13463,
+          "qty": 1
+        },
+        {
+          "item_id": 8925,
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "spell_id": 17574,
+      "item_id": 13457,
+      "name": "Greater Fire Protection Potion",
+      "craft_qty": 1,
+      "profession": "Alchemy",
+      "tier": "raid",
+      "reagents": [
+        {
+          "item_id": 7068,
+          "qty": 1
+        },
+        {
+          "item_id": 13463,
+          "qty": 1
+        },
+        {
+          "item_id": 8925,
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "spell_id": 17575,
+      "item_id": 13456,
+      "name": "Greater Frost Protection Potion",
+      "craft_qty": 1,
+      "profession": "Alchemy",
+      "tier": "raid",
+      "reagents": [
+        {
+          "item_id": 7070,
+          "qty": 1
+        },
+        {
+          "item_id": 13463,
+          "qty": 1
+        },
+        {
+          "item_id": 8925,
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "spell_id": 1250790,
+      "item_id": 250341,
+      "name": "Greater Mageblood Elixir",
+      "craft_qty": 1,
+      "profession": "Alchemy",
+      "tier": "raid",
+      "reagents": [
+        {
+          "item_id": 8839,
+          "qty": 3
+        },
+        {
+          "item_id": 8836,
+          "qty": 2
+        },
+        {
+          "item_id": 8925,
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "spell_id": 17576,
+      "item_id": 13458,
+      "name": "Greater Nature Protection Potion",
+      "craft_qty": 1,
+      "profession": "Alchemy",
+      "tier": "raid",
+      "reagents": [
+        {
+          "item_id": 7067,
+          "qty": 1
+        },
+        {
+          "item_id": 13463,
+          "qty": 1
+        },
+        {
+          "item_id": 8925,
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "spell_id": 17578,
+      "item_id": 13459,
+      "name": "Greater Shadow Protection Potion",
+      "craft_qty": 1,
+      "profession": "Alchemy",
+      "tier": "raid",
+      "reagents": [
+        {
+          "item_id": 3824,
+          "qty": 1
+        },
+        {
+          "item_id": 13463,
+          "qty": 1
+        },
+        {
+          "item_id": 8925,
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "spell_id": 17570,
+      "item_id": 13455,
+      "name": "Greater Stoneshield Potion",
+      "craft_qty": 1,
+      "profession": "Alchemy",
+      "tier": "raid",
+      "reagents": [
+        {
+          "item_id": 13423,
+          "qty": 3
+        },
+        {
+          "item_id": 10620,
+          "qty": 1
+        },
+        {
+          "item_id": 8925,
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "spell_id": 3175,
+      "item_id": 3387,
+      "name": "Limited Invulnerability Potion",
+      "craft_qty": 1,
+      "profession": "Alchemy",
+      "tier": "raid",
+      "reagents": [
+        {
+          "item_id": 8839,
+          "qty": 2
+        },
+        {
+          "item_id": 8845,
+          "qty": 1
+        },
+        {
+          "item_id": 8925,
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "spell_id": 17580,
+      "item_id": 13444,
+      "name": "Major Mana Potion",
+      "craft_qty": 1,
+      "profession": "Alchemy",
+      "tier": "raid",
+      "reagents": [
+        {
+          "item_id": 13463,
+          "qty": 3
+        },
+        {
+          "item_id": 13467,
+          "qty": 2
+        },
+        {
+          "item_id": 8925,
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "spell_id": 22732,
+      "item_id": 18253,
+      "name": "Major Rejuvenation Potion",
+      "craft_qty": 1,
+      "profession": "Alchemy",
+      "tier": "raid",
+      "reagents": [
+        {
+          "item_id": 10286,
+          "qty": 1
+        },
+        {
+          "item_id": 13464,
+          "qty": 4
+        },
+        {
+          "item_id": 13463,
+          "qty": 4
+        },
+        {
+          "item_id": 18256,
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "spell_id": 17552,
+      "item_id": 13442,
+      "name": "Mighty Rage Potion",
+      "craft_qty": 1,
+      "profession": "Alchemy",
+      "tier": "raid",
+      "reagents": [
+        {
+          "item_id": 8846,
+          "qty": 3
+        },
+        {
+          "item_id": 8925,
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "spell_id": 17572,
+      "item_id": 13462,
+      "name": "Purification Potion",
+      "craft_qty": 1,
+      "profession": "Alchemy",
+      "tier": "high",
+      "reagents": [
+        {
+          "item_id": 13467,
+          "qty": 2
+        },
+        {
+          "item_id": 13466,
+          "qty": 2
+        },
+        {
+          "item_id": 8925,
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "spell_id": 17553,
+      "item_id": 13443,
+      "name": "Superior Mana Potion",
+      "craft_qty": 1,
+      "profession": "Alchemy",
+      "tier": "high",
+      "reagents": [
+        {
+          "item_id": 8838,
+          "qty": 2
+        },
+        {
+          "item_id": 8839,
+          "qty": 2
+        },
+        {
+          "item_id": 8925,
+          "qty": 1
+        }
+      ]
+    }
+  ]
+}

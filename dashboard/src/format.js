@@ -29,3 +29,9 @@ export function confidenceVariant(level) {
   if (level === "hypothesis") return "informative";
   return "neutral";
 }
+
+export function raidSignalVariant(signal) {
+  if (signal === "thin_vs_demand") return "notice";
+  if (signal === "cycle_ok") return "positive";
+  return "informative";
+}

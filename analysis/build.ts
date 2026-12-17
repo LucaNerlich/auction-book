@@ -7,6 +7,7 @@ import { writeAuctions, writeJson, writeMetrics } from "./export.ts";
 import { fallbackItem, loadItems, type ItemInfo } from "./items.ts";
 import { parsePack, resolutionOf, SLOT_SECONDS, type MarketPack } from "./parse.ts";
 import { buildPlay, buildPlaybook } from "./playbook.ts";
+import { buildRaidDemand, DEFAULT_RAID_MARKET, RAID_CRAFTS } from "./raid.ts";
 import { attachNames, buildSeasonalReport, TRACKED_IDS } from "./seasonal.ts";
 import { median, num, pythonRound } from "./stats.ts";
 import { writeSuggestions } from "./suggestions.ts";
@@ -535,15 +536,70 @@ export async function build(raw: string, dbc: string, processed: string, publicD
     writeJson(path.join(folder, "items.json"), market.explorer);
     writeJson(path.join(folder, "series.json"), market.series);
   }
+  const raidNames = new Map<number, string>();
+  for (const recipe of RAID_CRAFTS.recipes) {
+    const product = items.get(recipe.item_id) ?? fallbackItem(recipe.item_id);
+    raidNames.set(recipe.item_id, product.name);
+    for (const mat of recipe.reagents) {
+      const info = items.get(mat.item_id) ?? fallbackItem(mat.item_id);
+      raidNames.set(mat.item_id, info.name);
+    }
+  }
+  const raid = buildRaidDemand(
+    markets.map((market) => ({
+      key: market.key,
+      label: market.label,
+      items: market.metricRows.map((row) => ({
+        id: row.item_id,
+        name: row.name,
+        quality: row.quality,
+        stack: row.stack,
+        vendor: row.vendor,
+        median_price: row.median_price,
+        median_qty: row.median_qty,
+        listing_freq: row.listing_freq,
+        cycle: row.cycle,
+        cheap: row.cheap_label,
+        expensive: row.expensive_label,
+        net_margin_pct: row.net_margin_pct,
+        score: row.score,
+        eligible: row.eligible,
+        reject: row.reject,
+        buy_now: row.buy_now,
+        sell_now: row.sell_now,
+        cheap_qty: row.cheap_qty,
+        removal_p25: row.removal_p25,
+        reliability: row.reliability,
+        lag_corr: row.lag_corr,
+        spearman: row.spearman,
+        half_life_hours: row.half_life_hours,
+        volatility: row.volatility,
+        gold_per_week: row.gold_per_week,
+        recent_price: row.recent_price,
+        recent_qty: row.recent_qty,
+        snapshot_price: row.snapshot_price,
+        snapshot_qty: row.snapshot_qty,
+        snapshot_ts_label: row.snapshot_ts_label,
+        snapshot_hour: row.snapshot_hour,
+        snapshot_weekday: row.snapshot_weekday,
+      })),
+    })),
+    raidNames,
+    { defaultMarket: markets.some((market) => market.key === DEFAULT_RAID_MARKET) ? DEFAULT_RAID_MARKET : markets[0]?.key },
+  );
+
   writeJson(path.join(publicDir, "meta.json"), { markets: markets.map(marketMeta), coverage });
   writeJson(path.join(publicDir, "top10.json"), top.map((row, index) => publicFlip(row, index + 1)));
   writeJson(path.join(publicDir, "playbook.json"), playbook);
   writeJson(path.join(publicDir, "seasonal.json"), report);
+  writeJson(path.join(publicDir, "raid_demand.json"), raid);
   writeSuggestions(playbook, report, coverage.snapshot_label || "");
   writeJson(path.join(processed, "coverage.json"), coverage);
   writeJson(path.join(processed, "top10.json"), top.map((row, index) => publicFlip(row, index + 1)));
-  console.log(`eligible rows ${markets.reduce((sum, market) => sum + market.eligible.length, 0)}, unique ${ranked.length}, top ${top.length}, playbook actionable ${playbook.actionable_count}, stock-up ${report.stock_up.length}`);
-  return { coverage, top, playbook, seasonal: report };
+  writeJson(path.join(processed, "raid_demand.json"), raid);
+  const thin = raid.ingredients.filter((row) => row.signal === "thin_vs_demand").length;
+  console.log(`eligible rows ${markets.reduce((sum, market) => sum + market.eligible.length, 0)}, unique ${ranked.length}, top ${top.length}, playbook actionable ${playbook.actionable_count}, stock-up ${report.stock_up.length}, raid tips ${raid.actionable_count}/${raid.suggestions.length}, thin ${thin}`);
+  return { coverage, top, playbook, seasonal: report, raid };
 }
 
 const invoked = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname);
