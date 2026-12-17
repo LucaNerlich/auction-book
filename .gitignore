@@ -3,7 +3,6 @@ __pycache__/
 *.pyc
 .pytest_cache/
 data/raw/
-data/reference/source/
 node_modules/
 dashboard/node_modules/
 dashboard/dist/

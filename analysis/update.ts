@@ -69,9 +69,7 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
   const downloadOnly = argv.includes("--download-only");
   const asset = pickPack((await fetchJson(RELEASE_URL)).assets || []);
   const name = asset.name;
-  // Item CSVs live under data/reference/source/ (gitignored). Fetch them even
-  // when the Goonberg stamp is already current, otherwise `npm run build` fails
-  // with ENOENT on Item.csv after a fresh clone.
+  // Refresh Forever item tables when missing, or always on --download-only.
   await ensureItemTables(DBC, process.env.WAGO_BUILD || WAGO_BUILD, downloadOnly);
   if (!force && !downloadOnly && readStamp() === name) {
     console.log(`already on ${name}`);

@@ -393,7 +393,7 @@ export async function build(raw: string, dbc: string, processed: string, publicD
     const dest = path.join(dbc, table);
     if (!existsSync(dest)) {
       throw new Error(
-        `missing ${dest}; run \`bash scripts/download_sources.sh\` or \`npm run update\` first (data/reference/source is gitignored)`,
+        `missing ${dest}; run \`bash scripts/download_sources.sh\` or \`npm run update\` to fetch the Forever item tables`,
       );
     }
   }
