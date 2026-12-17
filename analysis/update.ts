@@ -7,11 +7,36 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const RELEASE_URL = "https://api.github.com/repos/gusnino123/goonberg/releases/tags/data";
 const PACK_NAME = /^GoonbergData-(\d{4})\.(\d{2})\.(\d{2})\.zip$/;
 export const WAGO_BUILD = "1.60.1.71427";
+/** Default house for `npm run update` (EU · Normal · Alliance / PvE). */
+export const DEFAULT_UPDATE_MARKETS = ["eu-normal-alliance"] as const;
 const ITEM_TABLES = ["ItemSparse", "Item", "ItemSubClass"];
 const UA = "wow-forever-auction-book";
 const STAMP = path.join(ROOT, "data", "processed", "goonberg_source.txt");
 const RAW = path.join(ROOT, "data", "raw");
 const DBC = path.join(ROOT, "data", "reference", "source");
+
+function splitMarkets(value: string): string[] {
+  return value.split(",").map((part) => part.trim()).filter(Boolean);
+}
+
+/** Resolve which houses to score. Default: EU Normal Alliance. Override with `--all`, `--markets a,b`, or `MARKETS`. */
+export function resolveUpdateMarkets(argv: string[], env: NodeJS.ProcessEnv = process.env): string[] | "all" {
+  if (argv.includes("--all") || env.MARKETS === "all") return "all";
+  const flag = argv.indexOf("--markets");
+  if (flag >= 0) {
+    const value = argv[flag + 1];
+    if (!value || value.startsWith("--")) throw new Error("--markets needs a comma-separated list of house keys (or use --all)");
+    const keys = splitMarkets(value);
+    if (!keys.length) throw new Error("--markets needs a comma-separated list of house keys (or use --all)");
+    return keys;
+  }
+  if (env.MARKETS) {
+    const keys = splitMarkets(env.MARKETS);
+    if (!keys.length) throw new Error("MARKETS is empty; set house keys or MARKETS=all");
+    return keys;
+  }
+  return [...DEFAULT_UPDATE_MARKETS];
+}
 
 export function pickPack(assets: { name?: string; browser_download_url?: string }[]): { name: string; browser_download_url?: string } {
   let best: { key: [number, number, number]; asset: { name: string; browser_download_url?: string } } | null = null;
@@ -67,6 +92,7 @@ async function ensureItemTables(source: string, buildId: string, refresh: boolea
 export async function main(argv = process.argv.slice(2)): Promise<number> {
   const force = argv.includes("--force");
   const downloadOnly = argv.includes("--download-only");
+  const markets = resolveUpdateMarkets(argv);
   const asset = pickPack((await fetchJson(RELEASE_URL)).assets || []);
   const name = asset.name;
   // Refresh Forever item tables when missing, or always on --download-only.
@@ -84,9 +110,10 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
     console.log(`downloaded ${name}`);
     return 0;
   }
-  console.log(`rebuilding from ${name}`);
+  const scope = markets === "all" ? "all houses" : markets.join(", ");
+  console.log(`rebuilding from ${name} (${scope})`);
   const { build } = await import("./build.ts");
-  await build(path.join(RAW, "unpacked"), DBC, path.join(ROOT, "data", "processed"), path.join(ROOT, "dashboard", "public", "data"));
+  await build(path.join(RAW, "unpacked"), DBC, path.join(ROOT, "data", "processed"), path.join(ROOT, "dashboard", "public", "data"), { markets });
   mkdirSync(path.dirname(STAMP), { recursive: true });
   writeFileSync(STAMP, `${name}\n`);
   console.log(`updated to ${name}`);

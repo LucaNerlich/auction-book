@@ -9,7 +9,7 @@ import { loadItems } from "../analysis/items.ts";
 import { parsePack, resolutionOf } from "../analysis/parse.ts";
 import { measureItem } from "../analysis/seasonal.ts";
 import { ADDON_FILE, renderSuggestions } from "../analysis/suggestions.ts";
-import { pickPack } from "../analysis/update.ts";
+import { DEFAULT_UPDATE_MARKETS, pickPack, resolveUpdateMarkets } from "../analysis/update.ts";
 import { parseAuctionBookSavedVariables, scanAdvice } from "../analysis/scan.ts";
 
 const SAMPLE = `
@@ -150,6 +150,17 @@ test("pack choice uses the date", () => {
   ]);
   assert.equal(chosen.name, "GoonbergData-2026.12.16.zip");
   assert.throws(() => pickPack([{ name: "GoonbergData.zip" }]), /no GoonbergData/);
+});
+
+test("update markets default to EU Normal Alliance", () => {
+  assert.deepEqual(resolveUpdateMarkets([]), [...DEFAULT_UPDATE_MARKETS]);
+  assert.deepEqual(DEFAULT_UPDATE_MARKETS, ["eu-normal-alliance"]);
+  assert.equal(resolveUpdateMarkets(["--all"]), "all");
+  assert.equal(resolveUpdateMarkets([], { MARKETS: "all" }), "all");
+  assert.deepEqual(resolveUpdateMarkets(["--markets", "eu-pvp-horde,us-normal-alliance"]), ["eu-pvp-horde", "us-normal-alliance"]);
+  assert.deepEqual(resolveUpdateMarkets([], { MARKETS: "eu-normal-horde" }), ["eu-normal-horde"]);
+  assert.equal(resolveUpdateMarkets(["--all"], { MARKETS: "eu-pvp-horde" }), "all");
+  assert.throws(() => resolveUpdateMarkets(["--markets"]), /--markets needs/);
 });
 
 test("suggestion lua quotes and skips a house that is not actionable", () => {
