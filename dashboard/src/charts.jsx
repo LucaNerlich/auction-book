@@ -1,20 +1,39 @@
 import { useEffect, useRef } from "react";
 import Chart from "chart.js/auto";
 import { stamp } from "./format.js";
+import { useTheme } from "./ui.jsx";
 
-const GOLD = "#e4b15a";
-const QTY = "#6eb0d4";
-const GRID = "rgba(255,255,255,0.08)";
-const TICK = "#c8c6c4";
+function cssVar(name, fallback) {
+  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return value || fallback;
+}
 
-function options(extra) {
+function themeColors() {
+  return {
+    gold: cssVar("--chart-gold", "#d4a24a"),
+    qty: cssVar("--chart-qty", "#5eb8c9"),
+    grid: cssVar("--chart-grid", "rgba(200,220,230,0.1)"),
+    tick: cssVar("--chart-tick", "#8fa8b3"),
+  };
+}
+
+function resolveColor(color, colors) {
+  if (!color || color.startsWith("var(")) {
+    const match = color?.match(/var\((--[\w-]+)\)/);
+    if (match) return cssVar(match[1], colors.gold);
+    return colors.gold;
+  }
+  return color;
+}
+
+function options(colors, extra) {
   return {
     responsive: true,
     maintainAspectRatio: false,
-    plugins: { legend: { labels: { color: TICK, boxWidth: 12 } } },
+    plugins: { legend: { labels: { color: colors.tick, boxWidth: 12 } } },
     scales: {
-      x: { ticks: { color: TICK, maxTicksLimit: 8 }, grid: { color: GRID } },
-      y: { ticks: { color: GOLD }, grid: { color: GRID } },
+      x: { ticks: { color: colors.tick, maxTicksLimit: 8 }, grid: { color: colors.grid } },
+      y: { ticks: { color: colors.gold }, grid: { color: colors.grid } },
       ...extra,
     },
   };
@@ -22,8 +41,10 @@ function options(extra) {
 
 export function PriceChart({ series, height = 260 }) {
   const ref = useRef(null);
+  const theme = useTheme();
   useEffect(() => {
     if (!ref.current || !series) return undefined;
+    const colors = themeColors();
     const chart = new Chart(ref.current, {
       type: "line",
       data: {
@@ -32,7 +53,7 @@ export function PriceChart({ series, height = 260 }) {
           {
             label: "Gold",
             data: series.p.map((value) => (value == null ? null : value / 10000)),
-            borderColor: GOLD,
+            borderColor: colors.gold,
             pointRadius: 0,
             tension: 0.15,
             spanGaps: false,
@@ -41,7 +62,7 @@ export function PriceChart({ series, height = 260 }) {
           {
             label: "Listed",
             data: series.q,
-            borderColor: QTY,
+            borderColor: colors.qty,
             pointRadius: 0,
             tension: 0.15,
             spanGaps: false,
@@ -49,12 +70,12 @@ export function PriceChart({ series, height = 260 }) {
           },
         ],
       },
-      options: options({
-        y1: { position: "right", ticks: { color: QTY }, grid: { display: false } },
+      options: options(colors, {
+        y1: { position: "right", ticks: { color: colors.qty }, grid: { display: false } },
       }),
     });
     return () => chart.destroy();
-  }, [series]);
+  }, [series, theme]);
   return (
     <div style={{ height }}>
       <canvas ref={ref} />
@@ -64,18 +85,20 @@ export function PriceChart({ series, height = 260 }) {
 
 export function LineChart({ labels, data, label = "Value", height = 240 }) {
   const ref = useRef(null);
+  const theme = useTheme();
   useEffect(() => {
     if (!ref.current) return undefined;
+    const colors = themeColors();
     const chart = new Chart(ref.current, {
       type: "line",
       data: {
         labels,
-        datasets: [{ label, data, borderColor: GOLD, pointRadius: 0, tension: 0.15 }],
+        datasets: [{ label, data, borderColor: colors.gold, pointRadius: 0, tension: 0.15 }],
       },
-      options: options(),
+      options: options(colors),
     });
     return () => chart.destroy();
-  }, [labels, data, label]);
+  }, [labels, data, label, theme]);
   return (
     <div style={{ height }}>
       <canvas ref={ref} />
@@ -83,17 +106,20 @@ export function LineChart({ labels, data, label = "Value", height = 240 }) {
   );
 }
 
-export function BarChart({ labels, data, color = GOLD, height = 220 }) {
+export function BarChart({ labels, data, color, height = 220 }) {
   const ref = useRef(null);
+  const theme = useTheme();
   useEffect(() => {
     if (!ref.current) return undefined;
+    const colors = themeColors();
+    const fill = resolveColor(color, colors);
     const chart = new Chart(ref.current, {
       type: "bar",
-      data: { labels, datasets: [{ data, backgroundColor: color, borderWidth: 0 }] },
-      options: { ...options(), plugins: { legend: { display: false } } },
+      data: { labels, datasets: [{ data, backgroundColor: fill, borderWidth: 0 }] },
+      options: { ...options(colors), plugins: { legend: { display: false } } },
     });
     return () => chart.destroy();
-  }, [labels, data, color]);
+  }, [labels, data, color, theme]);
   return (
     <div style={{ height }}>
       <canvas ref={ref} />
