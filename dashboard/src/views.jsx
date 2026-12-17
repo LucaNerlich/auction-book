@@ -121,14 +121,53 @@ export function Playbook({ book, market, scan }) {
   );
 }
 
-export function Flips({ rows, market }) {
+/** Map a Top 10 row onto the play shape scanAdvice / actionVerb expect. */
+function flipAsPlay(row) {
+  return {
+    ...row,
+    actionable: true,
+    buy_price: row.buy_now,
+    sell_price: row.sell_now,
+    buy_window: row.cheap_label,
+    sell_window: row.expensive_label,
+  };
+}
+
+/** Same live browse verbs as Playbook, with Top 10 copy. */
+function flipAction(row, scan) {
+  const plan = `BUY ≤ ${money(row.buy_now)} during ${row.cheap_label}. LIST at ${money(row.sell_now)} during ${row.expensive_label}.`;
+  const live = scanAdvice(flipAsPlay(row), scan);
+  if (live?.verdict === "buy") {
+    return `Best choice now: BUY ≤ ${money(row.buy_now)}. Then LIST at ${money(row.sell_now)} during ${row.expensive_label}.`;
+  }
+  if (live?.verdict === "at_sell") {
+    return `Best choice now: DO NOT BUY. Wait for ${row.cheap_label}, then ${plan}`;
+  }
+  if (live?.verdict === "wait") {
+    return `Best choice: WAIT for ${row.cheap_label}, then ${plan}`;
+  }
+  return `Best choice: ${plan}`;
+}
+
+export function Flips({ rows, market, scan }) {
   const houseRows = rows.filter((row) => row.market_key === market);
+  const scanForHouse = scan && scan.house === market ? scan : null;
   return (
     <div className="view">
       <header className="view-head">
         <h1 className="view-title">Top 10</h1>
-        <p className="view-lede">Highest-scoring flips for this house.</p>
+        <p className="view-lede">Highest-scoring flips for this house. Verb follows browse when loaded.</p>
       </header>
+      {scanForHouse ? (
+        <Alert tone={scanForHouse.partial ? "warn" : "ok"} title="Addon browse">
+          {scanForHouse.n.toLocaleString()} listings · {scanForHouse.label}
+          {scanForHouse.partial ? " (partial)" : ""}. Cheapest listing ≠ book 15% median.
+        </Alert>
+      ) : scan ? (
+        <Alert tone="info" title="Addon browse is another house">
+          Loaded {scan.house}. Switch House for live buy signals.
+        </Alert>
+      ) : null}
       {houseRows.length === 0 ? (
         <p className="empty">No flips for this house.</p>
       ) : (
@@ -140,14 +179,16 @@ export function Flips({ rows, market }) {
             const phase = (row.cycle === "weekly" ? row.profile_week : row.profile_day).map((value) =>
               value == null ? null : value / 10000
             );
+            const play = flipAsPlay(row);
+            const live = scanAdvice(play, scanForHouse);
+            const listing = live ? listingFor(scanForHouse, row.item_id) : null;
+            const verb = actionVerb(play, live);
             return (
               <article className="action" key={row.item_id}>
-                <div className="action-verb buy">Run</div>
+                <div className={`action-verb ${verb.cls}`}>{verb.label}</div>
                 <div className="action-body">
                   <h3 className="action-title"><span className="action-name">#{row.rank} {row.name}</span></h3>
-                  <p className="action-line">
-                    Best choice: BUY ≤ {money(row.buy_now)} during {row.cheap_label}. LIST at {money(row.sell_now)} during {row.expensive_label}.
-                  </p>
+                  <p className="action-line">{flipAction(row, scanForHouse)}</p>
                   <p className="action-meta">{row.market_label} · {row.class_name}</p>
                   <Metrics pairs={[
                     ["Buy ≤", `${row.cheap_label} · ${money(row.buy_now)}`],
@@ -156,6 +197,7 @@ export function Flips({ rows, market }) {
                     ["Per item", money(row.net_copper)],
                     ["Score", `${row.score.toFixed(1)} g/wk`],
                     ["Cycle", row.cycle === "daily" ? "daily" : "weekly"],
+                    ...(listing ? [["Browse cheapest", money(listing.min)], ["Browse qty", listing.qty]] : []),
                   ]} />
                   <div className="split">
                     {row.series ? <PriceChart series={row.series} height={200} /> : null}
