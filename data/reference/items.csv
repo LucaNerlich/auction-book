@@ -6705,6 +6705,7 @@ item_id,name,quality,class,subclass,bonding,stack,vendor_copper
 249430,"Magenta Dye",2,"Trade Goods","Other",0,20,250
 249431,"Viridian Dye",2,"Trade Goods","Other",0,20,375
 249432,"Sandpaper",2,"Trade Goods","Parts",0,20,250
+249488,"Formula: Enchant Bracer - Agility",2,"Recipe","Enchanting",1,1,2000
 249695,"Fel-Tainted Flesh",1,"Quest","Quest",0,20,200
 249726,"Azerothium Bar",2,"Trade Goods","Metal & Stone",0,20,3000
 249796,"Hyjal Berries",1,"Consumable","Food & Drink",0,20,150
@@ -6736,6 +6737,13 @@ item_id,name,quality,class,subclass,bonding,stack,vendor_copper
 250079,"Tasty Raptor Bites",1,"Consumable","Food & Drink",0,20,10
 250080,"Breakfast Omelette",1,"Consumable","Food & Drink",0,20,6
 250081,"Clam Linguine",1,"Consumable","Food & Drink",0,20,10
+250175,"Recipe: Bat Hachee",1,"Recipe","Cooking",1,1,0
+250176,"Recipe: Savory Turtle Stew",1,"Recipe","Cooking",1,1,0
+250177,"Recipe: Flank au Poivre",1,"Recipe","Cooking",1,1,0
+250178,"Recipe: Bear Bruscitti",1,"Recipe","Cooking",1,1,0
+250180,"Recipe: Swiftstrike Steak",1,"Recipe","Cooking",1,1,0
+250183,"Recipe: Prehistoric Pulled Raptor",1,"Recipe","Cooking",1,1,0
+250189,"Recipe: Clam Linguine",1,"Recipe","Cooking",1,1,0
 250327,"Potion of Predatory Senses",1,"Consumable","Elixirs",0,20,100
 250328,"Elixir of Cunning",1,"Consumable","Elixirs",0,20,125
 250329,"Elixir of the Phalanx",1,"Consumable","Elixirs",0,20,125
@@ -7350,6 +7358,7 @@ item_id,name,quality,class,subclass,bonding,stack,vendor_copper
 264230,"Schematic: SAF-T Emergency Ripper: Everlook",1,"Recipe","Engineering",0,1,6000
 264231,"Schematic: EZ and SAF Field Transporter: Mt. Hyjal",1,"Recipe","Engineering",0,1,6000
 266144,"Blessed Moonwell Water",5,"Miscellaneous","Other",0,1,0
+266150,"Shroud of Stars",5,"Miscellaneous","Other",0,1,0
 267341,"Sweetpaw Jam",1,"Consumable","Food & Drink",0,20,200
 267474,"Galeswept Forestshroom",1,"Consumable","Food & Drink",0,20,1
 268109,"Musical Gustjumper",1,"Miscellaneous","Pet",0,1,1
@@ -7684,6 +7693,7 @@ item_id,name,quality,class,subclass,bonding,stack,vendor_copper
 279990,"Alchemy Laboratory",1,"Consumable","Other",0,20,0
 280399,"Damaged Scimitar",1,"Weapon","Sword",0,1,7
 280400,"Worn Bludgeon",1,"Weapon","Mace",0,1,7
+280603,"Item 280603",1,"Miscellaneous","Mount",-1,1,0
 280697,"Plagued Cockroach",1,"Miscellaneous","Pet",0,1,1250
 280699,"Undercity Cockroach",1,"Miscellaneous","Pet",0,1,1250
 280703,"Jungle Boa",1,"Miscellaneous","Pet",0,1,1250
