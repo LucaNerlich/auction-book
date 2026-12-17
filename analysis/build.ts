@@ -388,7 +388,12 @@ function discoverPacks(raw: string): string[] {
   return paths;
 }
 
-export async function build(raw: string, dbc: string, processed: string, publicDir: string) {
+export type BuildOptions = {
+  /** House keys to score (`eu-normal-alliance`, …). `"all"` or omit = every house in the pack. */
+  markets?: string[] | "all";
+};
+
+export async function build(raw: string, dbc: string, processed: string, publicDir: string, options: BuildOptions = {}) {
   for (const table of ["ItemSparse.csv", "Item.csv", "ItemSubClass.csv"]) {
     const dest = path.join(dbc, table);
     if (!existsSync(dest)) {
@@ -404,16 +409,25 @@ export async function build(raw: string, dbc: string, processed: string, publicD
   }
   const paths = discoverPacks(raw);
   if (paths.length !== 24) throw new Error(`expected 24 Data.lua files under ${raw}, found ${paths.length}`);
+  const wanted = !options.markets || options.markets === "all" ? null : new Set(options.markets);
   const markets = [];
   const metricRows: Record<string, any>[] = [];
   const tables = [];
+  const seenKeys = new Set<string>();
   for (const file of paths) {
     const pack = parsePack(readFileSync(file, "utf8"));
+    seenKeys.add(pack.key);
+    if (wanted && !wanted.has(pack.key)) continue;
     console.log(`scoring ${pack.label} (${pack.history.size} items)`);
     const market = processMarket(pack, items);
     markets.push(market);
     metricRows.push(...market.metricRows);
     tables.push(market.auctions);
+  }
+  if (wanted) {
+    const missing = [...wanted].filter((key) => !seenKeys.has(key));
+    if (missing.length) throw new Error(`unknown market key(s): ${missing.join(", ")}`);
+    if (!markets.length) throw new Error(`no markets matched filter ${[...wanted].join(", ")}`);
   }
   mkdirSync(processed, { recursive: true });
   await writeAuctions(path.join(processed, "auctions.parquet"), tables);
@@ -535,14 +549,22 @@ export async function build(raw: string, dbc: string, processed: string, publicD
 const invoked = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname);
 if (invoked) {
   const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+  const argv = process.argv.slice(2);
   const arg = (name: string, fallback: string) => {
-    const index = process.argv.indexOf(name);
-    return index >= 0 ? process.argv[index + 1] : fallback;
+    const index = argv.indexOf(name);
+    return index >= 0 ? argv[index + 1] : fallback;
   };
+  let markets: BuildOptions["markets"];
+  if (argv.includes("--all")) markets = "all";
+  else {
+    const value = arg("--markets", "");
+    if (value) markets = value.split(",").map((part) => part.trim()).filter(Boolean);
+  }
   await build(
     arg("--raw", path.join(root, "data", "raw", "unpacked")),
     arg("--dbc", path.join(root, "data", "reference", "source")),
     arg("--processed", path.join(root, "data", "processed")),
     arg("--public", path.join(root, "dashboard", "public", "data")),
+    { markets },
   );
 }

@@ -49,7 +49,9 @@ npm run update
 
 This reads the moving `data` release on gusnino123/goonberg and takes the newest `GoonbergData-YYYY.MM.DD.zip`. If `data/processed/goonberg_source.txt` already names that file, it stops. A newer pack is unpacked, scored, and written into the dashboard JSON, the parquet tables, and `addon/AuctionBook/Suggestions.lua`. Copy `Suggestions.lua` into the addon folder again and `/reload`.
 
-`npm run update -- --force` rebuilds the pack already named in the stamp. `bash scripts/download_sources.sh` only downloads. `npm run build -- --raw data/raw/unpacked` scores a pack that is already unpacked. The Forever item tables (`ItemSparse` / `Item` / `ItemSubClass`) are committed under `data/reference/source/` from wago.tools build 1.60.1.71427; `npm run update` / `bash scripts/download_sources.sh` refresh them when missing or when `WAGO_BUILD` is set. Raw Goonberg zips stay untracked under `data/raw/`. Scoring, parquet, and the Lua export run in Node, the same toolchain as the dashboard. Tests: `npm test`.
+By default `npm run update` scores only **EU · Normal · Alliance** (`eu-normal-alliance`). Score every house with `npm run update -- --all`, or pick keys with `npm run update -- --markets eu-normal-alliance,eu-pvp-horde`. The same list can be set with `MARKETS` (`MARKETS=all` or a comma-separated key list).
+
+`npm run update -- --force` rebuilds the pack already named in the stamp. `bash scripts/download_sources.sh` only downloads. `npm run build -- --raw data/raw/unpacked` scores a pack that is already unpacked (all houses unless you pass `--markets` / `--all`). The Forever item tables (`ItemSparse` / `Item` / `ItemSubClass`) are committed under `data/reference/source/` from wago.tools build 1.60.1.71427; `npm run update` / `bash scripts/download_sources.sh` refresh them when missing or when `WAGO_BUILD` is set. Raw Goonberg zips stay untracked under `data/raw/`. Scoring, parquet, and the Lua export run in Node, the same toolchain as the dashboard. Tests: `npm test`.
 
 The numbers in the next sections are the pack named in `data/processed/goonberg_source.txt`.
 
